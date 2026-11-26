@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DomoKu — Domino Sudoku Puzzle</title>
+<meta name="description" content="DomoKu is sudoku played with dominoes. Drag each domino into the grid so every row, column and box holds 1–9. A new daily puzzle every day — play free on the web, iPhone and Android.">
+<meta property="og:title" content="DomoKu — Domino Sudoku Puzzle">
+<meta property="og:description" content="Sudoku, played with dominoes. A new daily puzzle every day.">
+<meta property="og:url" content="https://domoku.app/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#7b2022">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='2' width='36' height='60' rx='8' fill='%237b2022'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='17' r='4.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='41' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='53' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"DomoKu: Domino Sudoku Puzzle","operatingSystem":"iOS, Android","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"publisher":{"@type":"Organization","name":"Klipso"}}</script>
+<style>
+header.top{padding-block:18px}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header.top .wordmark{font-size:1.5rem}
+header.top nav{display:flex;gap:18px;font-weight:600;font-size:.95rem}
+header.top nav a{text-decoration:none;color:var(--muted)}
+header.top nav a:hover{color:var(--ink)}
+
+.hero{padding-block:40px 64px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{margin:0}
+.hero h1 .wordmark{font-size:clamp(3.2rem,9vw,5.6rem)}
+.hero .tagline-caps{margin:14px 0 22px}
+.hero p.lede{font-size:1.2rem;color:var(--muted);max-width:30ch;margin:0 0 28px;text-wrap:balance}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero .stores{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hero .daynote{margin-top:16px;font-size:.88rem;color:var(--muted)}
+
+/* Demo board */
+.demo{justify-self:center;width:min(100%,400px);background:var(--screen);border-radius:26px;padding:18px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.demo .bar{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.9rem;margin-bottom:12px;color:var(--muted)}
+.demo .bar b{color:var(--ink)}
+.mini{display:grid;grid-template-columns:repeat(9,1fr);border:3px solid var(--frame);border-radius:8px;overflow:hidden;background:var(--frame);gap:1px;aspect-ratio:1;max-width:100%}
+.mini span{background:var(--cell);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:clamp(.8rem,3.4vw,1.15rem);color:var(--ink)}
+.mini span.alt{background:var(--cell2)}
+.mini span.br{box-shadow:inset -2px 0 0 var(--frame)}
+.mini span.bb{box-shadow:inset 0 -2px 0 var(--frame)}
+.mini span.br.bb{box-shadow:inset -2px 0 0 var(--frame),inset 0 -2px 0 var(--frame)}
+.mini span.placed{color:var(--maroon);animation:pop .5s ease both}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.demo .tray{display:flex;gap:10px;justify-content:center;margin-top:14px;min-height:76px;align-items:center}
+.dom{display:inline-grid;grid-template-rows:1fr 1fr;width:36px;height:70px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:8px;box-shadow:0 3px 0 var(--tile-edge)}
+.dom i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:1.15rem}
+.dom i+i{border-top:1.5px solid var(--tile-edge)}
+.dom.h{grid-template-rows:none;grid-template-columns:1fr 1fr;width:70px;height:36px}
+.dom.h i+i{border-top:0;border-left:1.5px solid var(--tile-edge)}
+
+section{padding-block:56px}
+section h2{font-size:clamp(1.7rem,4vw,2.3rem);margin:0 0 10px;letter-spacing:-.02em;text-wrap:balance}
+section .sub{color:var(--muted);margin:0 0 34px;max-width:60ch}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--screen);border:1px solid var(--line);border-radius:20px;padding:24px;min-width:0}
+.card .n{display:inline-flex;width:34px;height:34px;border-radius:10px;background:var(--hl);color:var(--maroon);align-items:center;justify-content:center;font-weight:800;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:1.12rem}
+.card p{margin:0;color:var(--muted)}
+
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.feat{background:var(--cell);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
+.feat svg{width:28px;height:28px;stroke:var(--maroon);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:10px}
+.feat h3{margin:0 0 4px;font-size:1rem}
+.feat p{margin:0;color:var(--muted);font-size:.93rem}
+
+.band{background:var(--maroon);color:#fff;border-radius:28px;padding:44px 32px;text-align:center}
+.band h2{color:#fff}
+.band p{color:rgba(255,255,255,.82);margin:0 auto 24px;max-width:46ch}
+.band .btn-primary{background:#fff;color:var(--maroon);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.band .stores{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.band .store{background:rgba(0,0,0,.25);color:#fff}
+
+footer{padding-block:40px 56px;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;align-items:center}
+footer nav{display:flex;flex-wrap:wrap;gap:18px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--ink)}
+
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;gap:36px}
+  .hero{padding-block:16px 40px}
+  .steps{grid-template-columns:1fr}
+  .features{grid-template-columns:1fr 1fr}
+  header.top nav a.hide-sm{display:none}
+}
+@media (max-width:460px){.features{grid-template-columns:1fr}.band{padding:34px 20px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="wordmark" href="/" aria-label="DomoKu home">Do<span class="mo">mo</span>Ku</a>
+  <nav><a class="hide-sm" href="#how">How to play</a><a class="hide-sm" href="#get">Get the app</a><a href="/play/" style="color:var(--maroon)">Play</a></nav>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <div>
+    <h1><span class="wordmark">Do<span class="mo">mo</span>Ku</span></h1>
+    <div class="tagline-caps">Dominoes × Sudoku</div>
+    <p class="lede">Sudoku, played with dominoes. Slide each tile into the grid until every row, column and box holds 1 to 9.</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="/play/">Play today's puzzle
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-ghost" href="#how">How it works</a>
+    </div>
+    <div class="stores">
+      <a class="store" href="https://apps.apple.com/app/id6764337188" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8s2.300-1.300 3.100-2.500c1-1.400 1.400-2.800 1.400-2.900 0 0-2.700-1-2.700-4.100zM13.900 5c.7-.9 1.200-2 1-3.200-1 0-2.300.7-3 1.600-.7.700-1.200 1.900-1.100 3.100 1.200.1 2.300-.6 3.100-1.500z"/></svg>
+        <span><small>Download on the</small><b>App Store</b></span></a>
+      <a class="store" href="https://play.google.com/store/apps/details?id=com.klipso.domoku" rel="noopener">
+        <svg viewBox="0 0 24 24"><path fill="#34A853" d="M4 2.6 13.6 12 4 21.4c-.4-.2-.6-.6-.6-1.1V3.7c0-.5.2-.9.6-1.1z"/><path fill="#FBBC04" d="m16.9 15.1-3.3-3.1 3.3-3.1 3.6 2.1c1 .6 1 1.5 0 2.1z"/><path fill="#EA4335" d="M16.9 15.1 13.6 12 4 21.4c.4.2.9.2 1.4-.1z"/><path fill="#4285F4" d="M16.9 8.9 5.4 2.7c-.5-.3-1-.3-1.4-.1L13.6 12z"/></svg>
+        <span><small>Get it on</small><b>Google Play</b></span></a>
+    </div>
+    <div class="daynote" id="daynote">A new daily puzzle drops at midnight UK time.</div>
+  </div>
+
+  <div class="demo" aria-hidden="true">
+    <div class="bar"><b>DomoKu Daily</b><span id="demoTime">0:42</span></div>
+    <div class="mini" id="mini"></div>
+    <div class="tray" id="tray"></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>How to play</h2>
+  <p class="sub">If you know sudoku, you already know the rules. The twist is that numbers arrive two at a time, joined together.</p>
+  <div class="steps">
+    <div class="card"><div class="n">1</div><h3>Pick up a domino</h3><p>Each domino carries two numbers. Tap it to turn it, standing up or lying flat.</p></div>
+    <div class="card"><div class="n">2</div><h3>Drop it in the grid</h3><p>Drag it over two empty squares side by side. You'll see where it lands before you let go.</p></div>
+    <div class="card"><div class="n">3</div><h3>Fill every line with 1–9</h3><p>No repeats in any row, column or 3×3 box. Finish the grid to solve the puzzle.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>More in the app</h2>
+  <p class="sub">The web plays today's daily. The app has everything else.</p>
+  <div class="features">
+    <div class="feat"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><h3>Daily puzzle</h3><p>One puzzle for everyone, every day, with a streak to protect.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><h3>Weekly leagues</h3><p>Climb through the leagues against players at your level.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24"><path d="M4 18h3V9H4zM10.5 18h3V5h-3zM17 18h3v-6h-3z"/></svg><h3>Four difficulties</h3><p>Easy to Expert, thousands of handmade puzzles.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><h3>Themes</h3><p>Forest, lava, swamp and more to play in.</p></div>
+  </div>
+</div></section>
+
+<section id="get"><div class="wrap">
+  <div class="band">
+    <h2>Keep your streak going</h2>
+    <p>Free on iPhone, iPad and Android. Your daily, your league and your stats, all in your pocket.</p>
+    <a class="btn btn-primary" href="/play/">Play today's puzzle</a>
+    <div class="stores">
+      <a class="store" href="https://apps.apple.com/app/id6764337188" rel="noopener"><span><small>Download on the</small><b>App Store</b></span></a>
+      <a class="store" href="https://play.google.com/store/apps/details?id=com.klipso.domoku" rel="noopener"><span><small>Get it on</small><b>Google Play</b></span></a>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>© <span id="yr">2026</span> Klipso. DomoKu is made in the UK.</span>
+  <nav>
+    <a href="/play/">Play</a>
+    <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=03807a5e-e021-4ded-99ce-7ab869c88726" rel="noopener">Privacy</a>
+    <a href="mailto:klipsodev@gmail.com">klipsodev@gmail.com</a>
+  </nav>
+</div></footer>
+
+<script>
+document.getElementById('yr').textContent=new Date().getFullYear();
+// Animated demo board: a solved grid with a few dominoes dropping in.
+(function(){
+  const sol=[[5,3,4,6,7,8,9,1,2],[6,7,2,1,9,5,3,4,8],[1,9,8,3,4,2,5,6,7],[8,5,9,7,6,1,4,2,3],[4,2,6,8,5,3,7,9,1],[7,1,3,9,2,4,8,5,6],[9,6,1,5,3,7,2,8,4],[2,8,7,4,1,9,6,3,5],[3,4,5,2,8,6,1,7,9]];
+  const holes=[[[1,3],[1,4]],[[4,4],[5,4]],[[6,6],[6,7]],[[2,1],[3,1]],[[7,4],[7,5]],[[0,7],[1,7]]];
+  const empty=new Set(holes.flat().map(([r,c])=>r*9+c));
+  [[0,2],[3,6],[5,0],[8,3],[2,5],[6,2],[8,8],[4,0],[0,5],[7,8],[5,7],[3,3]].forEach(([r,c])=>empty.add(r*9+c));
+  const mini=document.getElementById('mini'),tray=document.getElementById('tray');const cells=[];
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){const s=document.createElement('span');
+    if(((r/3|0)+(c/3|0))%2)s.classList.add('alt');if(c==2||c==5)s.classList.add('br');if(r==2||r==5)s.classList.add('bb');
+    s.textContent=empty.has(r*9+c)?'':sol[r][c];mini.appendChild(s);cells.push(s);}
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i=0;
+  function showTray(){tray.innerHTML='';holes.slice(i,i+3).forEach(h=>{const d=document.createElement('div');d.className='dom'+(h[0][0]===h[1][0]?' h':'');
+    d.innerHTML='<i>'+sol[h[0][0]][h[0][1]]+'</i><i>'+sol[h[1][0]][h[1][1]]+'</i>';tray.appendChild(d);});}
+  function step(){
+    if(i>=holes.length){setTimeout(()=>{holes.forEach(h=>h.forEach(([r,c])=>{cells[r*9+c].textContent='';cells[r*9+c].classList.remove('placed');}));i=0;showTray();setTimeout(step,1400);},2600);return;}
+    holes[i].forEach(([r,c])=>{const s=cells[r*9+c];s.textContent=sol[r][c];s.classList.remove('placed');void s.offsetWidth;s.classList.add('placed');});
+    i++;showTray();setTimeout(step,1300);
+  }
+  showTray(); if(!reduce) setTimeout(step,1200); else {holes.forEach(h=>h.forEach(([r,c])=>cells[r*9+c].textContent=sol[r][c]));tray.innerHTML='';}
+})();
+</script>
+</body>
+</html>
