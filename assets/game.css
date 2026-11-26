@@ -41,8 +41,8 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 .dm.v{grid-template-rows:1fr 1fr;width:var(--ts);height:calc(var(--ts)*2)}
 .dm.h{grid-template-columns:1fr 1fr;width:calc(var(--ts)*2);height:var(--ts)}
 .dm i{will-change:transform;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:calc(var(--ts)*.55);color:var(--ink)}
-.dm.v i+i{border-top:1.5px solid var(--tile-edge)}
-.dm.h i+i{border-left:1.5px solid var(--tile-edge)}
+.dm.v::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;margin-top:-.75px;background:var(--tile-edge);pointer-events:none}
+.dm.h::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1.5px;margin-left:-.75px;background:var(--tile-edge);pointer-events:none}
 .dm.lifted{opacity:.25}
 .dm.turn{animation:turn .22s ease}
 @keyframes turn{0%{transform:rotate(-30deg) scale(.92)}100%{transform:none}}
