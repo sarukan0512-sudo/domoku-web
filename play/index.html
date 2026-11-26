@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DomoKu Daily — Play today's puzzle</title>
+<meta name="description" content="Play today's DomoKu daily puzzle in your browser. Sudoku, played with dominoes.">
+<meta property="og:title" content="DomoKu Daily">
+<meta property="og:description" content="Today's domino sudoku. Can you beat my time?">
+<meta property="og:url" content="https://domoku.app/play/">
+<meta name="theme-color" content="#7b2022">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='2' width='36' height='60' rx='8' fill='%237b2022'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='17' r='4.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='41' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='53' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/game.css">
+</head>
+<body class="game">
+<div class="app">
+  <header class="gbar">
+    <a class="back" href="/" aria-label="Back to DomoKu home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="gtitle"><a class="wordmark" href="/">Do<span class="mo">mo</span>Ku</a><span class="daily">Daily</span><span class="pips" id="pips" aria-label="difficulty"></span></div>
+    <span class="spacer"></span>
+  </header>
+  <div class="stats">
+    <div><small>Day</small><b id="dayNo">–</b></div>
+    <div><small>Mistakes</small><b id="mistakes">0/3</b></div>
+    <div><small>Time</small><b id="timer">0:00</b></div>
+  </div>
+  <div class="boardwrap"><div class="board" id="board" role="grid" aria-label="Sudoku grid"></div></div>
+  <p class="hint" id="hint">Tap a domino to turn it. Drag it onto two empty squares.</p>
+  <div class="tray" id="tray"></div>
+  <div class="loading" id="loading">Loading today's puzzle…</div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-badge" id="sheetBadge"></div>
+    <h2 id="sheetTitle">Solved!</h2>
+    <p id="sheetText"></p>
+    <div class="sheet-stats" id="sheetStats"></div>
+    <div class="sheet-actions" id="sheetActions"></div>
+    <div class="sheet-app">
+      <p>Keep your streak and climb the weekly leagues in the app.</p>
+      <div class="sheet-stores">
+        <a class="store" href="https://apps.apple.com/app/id6764337188" rel="noopener"><span><small>Download on the</small><b>App Store</b></span></a>
+        <a class="store" href="https://play.google.com/store/apps/details?id=com.klipso.domoku" rel="noopener"><span><small>Get it on</small><b>Google Play</b></span></a>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="/assets/game.js"></script>
+</body>
+</html>
