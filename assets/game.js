@@ -119,11 +119,22 @@ function buildNumbar(){
   for(let n=1;n<=9;n++){
     const b=document.createElement('button'); b.type='button'; b.dataset.n=n; b.setAttribute('role','tab');
     b.innerHTML=n+'<small></small>';
-    b.addEventListener('click',()=>{ if(done||failed||!countFor(n)) return; pick(n); haptic(4); });
     numbarEl.appendChild(b);
   }
+  // tap a number, or press and slide along the bar to scrub through 1-9 (like the app)
+  let scrubbing=false;
+  const pickAt=x=>{
+    for(const b of numbarEl.querySelectorAll('button')){
+      const r=b.getBoundingClientRect();
+      if(x>=r.left&&x<r.right){ const n=+b.dataset.n; if(!b.disabled&&n!==sel){ pick(n); haptic(4); } return; }
+    }
+  };
+  numbarEl.addEventListener('pointerdown',e=>{ if(done||failed) return; e.preventDefault(); scrubbing=true; try{numbarEl.setPointerCapture(e.pointerId)}catch(_){} pickAt(e.clientX); });
+  numbarEl.addEventListener('pointermove',e=>{ if(scrubbing) pickAt(e.clientX); });
+  const stop=()=>{ scrubbing=false; };
+  numbarEl.addEventListener('pointerup',stop); numbarEl.addEventListener('pointercancel',stop);
 }
-function pick(n){ if(n===sel) return; sel=n; renderAll(); save(); }
+function pick(n){ if(n===sel) return; deselect(false); sel=n; renderAll(); save(); }
 function renderNumbar(){
   numbarEl.querySelectorAll('button').forEach(b=>{
     const n=+b.dataset.n, c=countFor(n);
@@ -139,10 +150,13 @@ function renderTray(){
     .sort((a,b)=>(a.v1===sel?a.v2:a.v1)-(b.v1===sel?b.v2:b.v1));
   // a new number picked: stand every domino up with that number on top (overflow lies flat, number on the left)
   if(shownFor!==sel){ list.forEach(d=>{ d.rot=uprightRot(d,sel,false); }); shownFor=sel; }
+  if(selD && !list.includes(selD)) { selD=null; selEl=null; }
   trayTop.innerHTML=''; trayOver.innerHTML='';
   list.forEach((d,i)=>{
     const el=document.createElement('div');
-    el.className='dm '+(d.rot%2===0?'v':'h'); el.dataset.id=d.id; el.innerHTML=domHTML(d);
+    const idle=uprightRot(d,sel,false), [ia,ib]=halves(d,idle);
+    el.className='dm v'; el.dataset.id=d.id; el.innerHTML=`<i>${ia}</i><i>${ib}</i>`;
+    if(d===selD){ selEl=el; applyTurn(el,selAngle,true,false); }
     el.setAttribute('role','button'); el.setAttribute('aria-label',`Domino ${d.v1} and ${d.v2}`);
     el.addEventListener('pointerdown',e=>startPress(e,d,false));
     (i<ROW_MAX?trayTop:trayOver).appendChild(el);
@@ -228,30 +242,47 @@ function endPress(){
 function onUp(){
   const p=press; if(!p) return;
   if(!p.dragging){ // a tap turns it
-    if(!p.fromGrid){ endPress(); turnDomino(p.d, p.src); }
+    if(!p.fromGrid){ endPress(); tapDomino(p.d, p.src); }
     else endPress();
     return;
   }
   const t=p.target; endPress();
-  if(t) place(p.d,t.r,t.c); else { renderAll(); save(); }
+  if(t){ if(selD===p.d){ selD=null; selEl=null; } place(p.d,t.r,t.c); } else { renderAll(); save(); }
 }
-// Turn a tray domino a quarter turn anticlockwise. The tile rotates while its numbers
-// counter-rotate at the same angle and speed, so the digits stay upright the whole way.
-let turning=false;
-function turnDomino(d, el){
-  if(turning) return;
-  const nums=[...el.querySelectorAll('i')];
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finish=()=>{ d.rot=(d.rot+1)%4; turning=false; renderTray(); save(); };
+// ---------- tray select + turn (mirrors the app) ----------
+// Tap: the domino lifts a little, grows to 1.08 and turns 90 degrees clockwise; each further
+// tap turns it again. It floats over its neighbours instead of pushing them aside, and its
+// numbers counter-rotate so they always read upright. Tap anywhere else (another domino,
+// an empty cell, the background) and it turns back to its resting spot the short way round.
+let selD=null, selEl=null, selAngle=0;
+const EASE='cubic-bezier(.25,1,.5,1)'; // ease-out-quart, 0.28s like the app
+function applyTurn(el,angle,selected,animate){
+  const t = animate ? `transform .28s ${EASE}` : 'none';
+  el.style.transition=t;
+  el.style.transform=`translateY(${selected?-5:0}px) scale(${selected?1.08:1}) rotate(${angle}deg)`;
+  el.classList.toggle('sel',!!selected);
+  el.querySelectorAll('i').forEach(n=>{ n.style.transition=t; n.style.transform=`rotate(${-angle}deg)`; });
+}
+function tapDomino(d,el){
+  if(selD!==d){ deselect(true); selD=d; selEl=el; selAngle=0; }
+  selAngle+=90;
+  const idle=uprightRot(d,sel,false);
+  let r=idle; for(let k=0;k<(selAngle/90)%4;k++) r=(r+3)%4; // clockwise quarter turns
+  d.rot=r;
+  applyTurn(el,selAngle,true,true);
   haptic(5);
-  if(reduce||!el.animate){ finish(); return; }
-  turning=true;
-  const opt={duration:200,easing:'cubic-bezier(.3,.1,.3,1)',fill:'forwards'};
-  el.style.zIndex=2;
-  const a=el.animate([{transform:'rotate(0deg)'},{transform:'rotate(-90deg)'}],opt);
-  nums.forEach(n=>n.animate([{transform:'rotate(0deg)'},{transform:'rotate(90deg)'}],opt));
-  a.onfinish=finish; a.oncancel=finish;
 }
+function deselect(animate){
+  if(!selD) return;
+  const d=selD, el=selEl; selD=null; selEl=null;
+  d.rot=uprightRot(d,sel,false);
+  if(!el||!el.isConnected||!animate){ if(el) applyTurn(el,0,false,false); return; }
+  const m=((selAngle%360)+360)%360, back = m<=180 ? -m : 360-m;  // shortest way home
+  applyTurn(el,selAngle+back,false,true);
+  setTimeout(()=>{ if(el.isConnected&&el!==selEl){ applyTurn(el,0,false,false);
+    if(el.animate) el.animate([{translate:'0 0'},{translate:'-5px 0'},{translate:'4px 0'},{translate:'0 0'}],{duration:350,easing:'ease-out'}); } },290);
+}
+document.addEventListener('pointerdown',e=>{ if(selEl && !selEl.contains(e.target)) deselect(true); },true);
 function onCancel(){ const p=press; endPress(); if(p&&p.dragging) renderAll(); }
 
 // ---------- seat: the domino drops in, then its border dissolves into the cells ----------

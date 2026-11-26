@@ -109,3 +109,8 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 .seat i.dh{border-left:1.5px solid color-mix(in srgb,var(--tile-edge) calc(var(--a)*100%),transparent)}
 .halo{position:absolute;z-index:3;pointer-events:none;border-radius:calc(var(--cs)*.22);background:var(--placed);opacity:0}
 .cell.seating{color:transparent!important}
+
+/* tray select (app style): floats above its neighbours */
+.dm{position:relative}
+.dm.sel{z-index:6;box-shadow:0 0 0 2px var(--maroon),0 8px 16px rgba(0,0,0,.18)}
+.numbar{touch-action:none;user-select:none}
