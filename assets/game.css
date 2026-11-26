@@ -98,3 +98,14 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
   .house{min-height:calc(50px*4 + 46px)}
   .hint{text-align:left}
 }
+
+/* dissolve-in seat (mirrors the app's CoDissolveLock) */
+.seat{--a:1;position:absolute;z-index:4;pointer-events:none;display:grid;border-radius:calc(var(--cs)*.18);
+  background:color-mix(in srgb,var(--tile) calc(var(--a)*100%),transparent);
+  border:2px solid color-mix(in srgb,var(--tile-edge) calc(var(--a)*100%),transparent);
+  box-shadow:0 2px 6px rgba(0,0,0,calc(var(--a)*.14));transform-origin:center}
+.seat i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:calc(var(--cs)*.5);color:var(--placed)}
+.seat i.dv{border-top:1.5px solid color-mix(in srgb,var(--tile-edge) calc(var(--a)*100%),transparent)}
+.seat i.dh{border-left:1.5px solid color-mix(in srgb,var(--tile-edge) calc(var(--a)*100%),transparent)}
+.halo{position:absolute;z-index:3;pointer-events:none;border-radius:calc(var(--cs)*.22);background:var(--placed);opacity:0}
+.cell.seating{color:transparent!important}

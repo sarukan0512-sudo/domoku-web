@@ -101,7 +101,7 @@ function renderBoard(){
     el.classList.toggle('wrong', !!(d && !d.placed.ok));
     el.classList.toggle('same', !!sel && v===sel);
   }
-  doms.filter(d=>d.placed).forEach(d=>{
+  doms.filter(d=>d.placed&&!d.placed.ok).forEach(d=>{
     const [, , dr, dc]=halves(d,d.placed.rot);
     const o=document.createElement('div'); o.className='pd'+(d.placed.ok?'':' bad');
     o.style.cssText=`left:calc(var(--cs)*${d.placed.c} + 2px);top:calc(var(--cs)*${d.placed.r} + 2px);width:calc(var(--cs)*${dc?2:1} - 4px);height:calc(var(--cs)*${dr?2:1} - 4px)`;
@@ -254,6 +254,40 @@ function turnDomino(d, el){
 }
 function onCancel(){ const p=press; endPress(); if(p&&p.dragging) renderAll(); }
 
+// ---------- seat: the domino drops in, then its border dissolves into the cells ----------
+// Same timings as the app: 0.1s drop (1.09 -> 0.95, ease-in), a soft halo, then 0.4s settle
+// with a decaying shake while the border, divider and tile fade away.
+function seat(d,r,c){
+  const [a,b,dr,dc]=halves(d,d.placed.rot);
+  const el=document.createElement('div'); el.className='seat';
+  el.style.cssText=`left:calc(var(--cs)*${c} + 1px);top:calc(var(--cs)*${r} + 1px);width:calc(var(--cs)*${dc?2:1} - 2px);height:calc(var(--cs)*${dr?2:1} - 2px);grid-template-${dr?'rows':'columns'}:1fr 1fr`;
+  el.innerHTML=`<i>${a}</i><i class="${dr?'dv':'dh'}">${b}</i>`;
+  const halo=document.createElement('div'); halo.className='halo'; halo.style.cssText=el.style.cssText;
+  boardEl.appendChild(halo); boardEl.appendChild(el);
+  // hide the cells' own digits while the tile is on top, so the shake never shows a double image
+  const under=[cells[r][c],cells[r+dr][c+dc]]; under.forEach(u=>u.classList.add('seating'));
+  const done_=()=>{ el.remove(); halo.remove(); under.forEach(u=>u.classList.remove('seating')); };
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){ done_(); return; }
+  const t0=performance.now(); let tapped=false;
+  const ss=t=>t*t*(3-2*t);
+  (function frame(now){
+    const t=(now-t0)/1000;
+    if(t<0.1){ const k=t/0.1; const s=1.09+(0.95-1.09)*k*k; el.style.transform=`scale(${s})`; }
+    else{
+      if(!tapped){ tapped=true; haptic(12); }
+      const k=Math.min(1,(t-0.1)/0.4), e=ss(k), decay=1-e;
+      const s=0.95+0.05*e;
+      const x=Math.sin((t-0.1)*45*Math.PI*2)*2.5*decay, y=Math.cos((t-0.1)*45*0.7*Math.PI*2)*1.5*decay;
+      el.style.transform=`translate(${x}px,${y}px) scale(${s})`;
+      el.style.setProperty('--a',1-e);
+    }
+    const hk=Math.min(1,Math.max(0,(t-0.1)/0.34)), grow=1-(1-hk)*(1-hk);
+    halo.style.transform=`scale(${1+grow*0.18})`; halo.style.opacity=t<0.1?0:0.35*(1-hk);
+    if(t<0.5) requestAnimationFrame(frame); else done_();
+  })(t0);
+}
+
 // ---------- rules ----------
 function place(d,r,c,silent){
   const [a,b,dr,dc]=halves(d), r2=r+dr, c2=c+dc;
@@ -263,8 +297,8 @@ function place(d,r,c,silent){
   if(silent) return;
   renderAll();
   if(ok){
-    [cells[r][c],cells[r2][c2]].forEach(el=>{el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');});
-    haptic(12); celebrate([[r,c],[r2,c2]]);
+    seat(d,r,c);
+    setTimeout(()=>celebrate([[r,c],[r2,c2]]),420);
     if(doms.every(x=>x.placed&&x.placed.ok)) return win();
   } else {
     mistakes++; updateStats(); haptic([20,40,20]);
