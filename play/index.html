@@ -27,10 +27,18 @@
     <div><small>Mistakes</small><b id="mistakes">0/3</b></div>
     <div><small>Time</small><b id="timer">0:00</b></div>
   </div>
-  <div class="boardwrap"><div class="board" id="board" role="grid" aria-label="Sudoku grid"></div></div>
-  <p class="hint" id="hint">Tap a domino to turn it. Drag it onto two empty squares.</p>
-  <div class="tray" id="tray"></div>
-  <div class="loading" id="loading">Loading today's puzzle…</div>
+  <div class="play">
+    <div class="boardwrap"><div class="board" id="board" role="grid" aria-label="Sudoku grid"></div></div>
+    <div class="side">
+      <div class="house" id="house">
+        <div class="trow" id="trayTop"></div>
+        <div class="trow over" id="trayOver"></div>
+        <div class="loading" id="loading">Loading today's puzzle…</div>
+      </div>
+      <div class="numbar" id="numbar" role="tablist" aria-label="Pick a number"></div>
+      <p class="hint" id="hint">Pick a number, then drag a domino onto two empty squares. Tap a domino to turn it.</p>
+    </div>
+  </div>
 </div>
 
 <div class="sheet" id="sheet" hidden>
