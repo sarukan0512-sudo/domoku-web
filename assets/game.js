@@ -3,7 +3,8 @@
 'use strict';
 const PACK_URL = m => `https://raw.githubusercontent.com/sarukan0512-sudo/domoku-daily-levels/main/daily/${m}.json`;
 const $ = id => document.getElementById(id);
-const boardEl=$('board'), trayEl=$('tray');
+const boardEl=$('board'), trayTop=$('trayTop'), trayOver=$('trayOver'), numbarEl=$('numbar');
+const TOP_MAX=6; // like the app: up to 6 standing in the house, the rest lie flat below
 
 // ---------- storage (best effort) ----------
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
@@ -24,6 +25,7 @@ let board, owner;      // board values; owner[r][c] = domino id placed there (or
 let doms=[];           // playable dominoes {id,v1,v2,rot,placed:null|{r,c,rot,ok}}
 let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=false;
 let cells=[], tick=null, lastT=0;
+let sel=0, shownFor=-1;   // the house: which number is picked, and which number the tray rotations were last set for
 const SAVE_KEY='domoku-web-'+today;
 
 function halves(d,rot){ // [first value, second value, dr, dc]
@@ -63,10 +65,11 @@ function setup(){
   doms=P.dominoes.filter(d=>P.initialBoard[d.originalRow1][d.originalCol1]===0 && P.initialBoard[d.originalRow2][d.originalCol2]===0)
     .map(d=>({id:d.id,v1:d.value1,v2:d.value2,rot:(d.originalRow1===d.originalRow2)?1:0,placed:null}));
   // vary the starting turn a little so the tray isn't a giveaway
-  doms.forEach((d,i)=>{ if(i%3===1) d.rot=(d.rot+1)%4; });
 
   buildBoard();
+  buildNumbar();
   restore();
+  if(!sel||!countFor(sel)) sel=nextDigit(1);
   renderAll();
   updateStats();
   if(done){ showWin(true); return; }
@@ -96,6 +99,7 @@ function renderBoard(){
     const d = o>=0 ? doms.find(x=>x.id===o) : null;
     el.classList.toggle('placed', !!(d && d.placed.ok));
     el.classList.toggle('wrong', !!(d && !d.placed.ok));
+    el.classList.toggle('same', !!sel && v===sel);
   }
   doms.filter(d=>d.placed).forEach(d=>{
     const [, , dr, dc]=halves(d,d.placed.rot);
@@ -106,17 +110,45 @@ function renderBoard(){
   });
 }
 function domHTML(d){ const [a,b]=halves(d); return `<i>${a}</i><i>${b}</i>`; }
+// ---------- the house ----------
+const inHouse = d => !d.placed;                      // wrong ones on the grid stay out until lifted
+const countFor = n => doms.filter(d=>inHouse(d)&&(d.v1===n||d.v2===n)).length;
+function nextDigit(from){ for(let k=0;k<9;k++){ const n=((from-1+k)%9)+1; if(countFor(n)) return n; } return 0; }
+function buildNumbar(){
+  numbarEl.innerHTML='';
+  for(let n=1;n<=9;n++){
+    const b=document.createElement('button'); b.type='button'; b.dataset.n=n; b.setAttribute('role','tab');
+    b.innerHTML=n+'<small></small>';
+    b.addEventListener('click',()=>{ if(done||failed||!countFor(n)) return; pick(n); haptic(4); });
+    numbarEl.appendChild(b);
+  }
+}
+function pick(n){ if(n===sel) return; sel=n; renderAll(); save(); }
+function renderNumbar(){
+  numbarEl.querySelectorAll('button').forEach(b=>{
+    const n=+b.dataset.n, c=countFor(n);
+    b.disabled=!c; b.setAttribute('aria-selected', n===sel?'true':'false');
+    b.querySelector('small').textContent = c>1 ? c : '';
+    b.setAttribute('aria-label', `${n}: ${c} domino${c===1?'':'es'} left`);
+  });
+}
+function uprightRot(d,n,flat){ const first = d.v1===n; return flat ? (first?1:3) : (first?0:2); }
 function renderTray(){
-  trayEl.innerHTML='';
-  doms.filter(d=>!d.placed).forEach(d=>{
+  if(sel && !countFor(sel)) sel=nextDigit(sel);
+  const list=doms.filter(d=>inHouse(d)&&(d.v1===sel||d.v2===sel))
+    .sort((a,b)=>(a.v1===sel?a.v2:a.v1)-(b.v1===sel?b.v2:b.v1));
+  // a new number picked: stand every domino up with that number on top (overflow lies flat, number on the left)
+  if(shownFor!==sel){ list.forEach((d,i)=>{ d.rot=uprightRot(d,sel,i>=TOP_MAX); }); shownFor=sel; }
+  trayTop.innerHTML=''; trayOver.innerHTML='';
+  list.forEach((d,i)=>{
     const el=document.createElement('div');
     el.className='dm '+(d.rot%2===0?'v':'h'); el.dataset.id=d.id; el.innerHTML=domHTML(d);
     el.setAttribute('role','button'); el.setAttribute('aria-label',`Domino ${d.v1} and ${d.v2}`);
     el.addEventListener('pointerdown',e=>startPress(e,d,false));
-    trayEl.appendChild(el);
+    (i<TOP_MAX?trayTop:trayOver).appendChild(el);
   });
-  const left=doms.filter(d=>!d.placed||!d.placed.ok).length;
-  $('hint').textContent = left ? 'Tap a domino to turn it. Drag it onto two empty squares.' : '';
+  if(!list.length && !done){ trayTop.innerHTML='<div class="empty">Lift the red domino off the grid to try it again.</div>'; }
+  renderNumbar();
 }
 function updateStats(){
   const m=$('mistakes'); m.textContent = maxMistakes ? `${mistakes}/${maxMistakes}` : `${mistakes}`;
@@ -196,7 +228,7 @@ function endPress(){
 function onUp(){
   const p=press; if(!p) return;
   if(!p.dragging){ // a tap turns it
-    if(!p.fromGrid){ p.d.rot=(p.d.rot+1)%4; endPress(); renderTray(); const el=trayEl.querySelector(`[data-id="${p.d.id}"]`); if(el) el.classList.add('turn'); haptic(5); save(); }
+    if(!p.fromGrid){ p.d.rot=(p.d.rot+1)%4; endPress(); renderTray(); const el=document.querySelector(`.dm`)&&document.querySelector(`[data-id="${p.d.id}"]`); if(el) el.classList.add('turn'); haptic(5); save(); }
     else endPress();
     return;
   }
@@ -249,7 +281,7 @@ function lose(){
 function reset(){
   closeSheet(); failed=false; mistakes=0; elapsed=0;
   board=P.initialBoard.map(r=>r.slice()); owner=board.map(r=>r.map(()=>-1));
-  doms.forEach(d=>d.placed=null); renderAll(); updateStats(); save(); startTimer();
+  doms.forEach(d=>d.placed=null); shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
 }
 
 // ---------- end sheets ----------
@@ -290,14 +322,14 @@ function haptic(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){}
 function save(){
   if(!P) return;
   store.set(SAVE_KEY,{v:1,mistakes,elapsed:Math.floor(elapsed),done,failed,
-    rots:Object.fromEntries(doms.map(d=>[d.id,d.rot])),
+    sel,
     placed:doms.filter(d=>d.placed).map(d=>({id:d.id,r:d.placed.r,c:d.placed.c,rot:d.placed.rot}))});
 }
 function restore(){
   const s=store.get(SAVE_KEY); if(!s||s.v!==1) return;
   if(s.failed){ return; } // a lost game starts fresh
   mistakes=s.mistakes|0; elapsed=s.elapsed|0; done=!!s.done;
-  doms.forEach(d=>{ if(s.rots&&s.rots[d.id]!=null) d.rot=s.rots[d.id]; });
+  if(s.sel) sel=s.sel;
   (s.placed||[]).forEach(p=>{ const d=doms.find(x=>x.id===p.id); if(!d) return; d.rot=p.rot; if(valid(p.r,p.c,d)) place(d,p.r,p.c,true); });
 }
 
