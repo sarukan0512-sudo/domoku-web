@@ -76,7 +76,7 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 /* ---- the house: tray of dominoes for the picked number ---- */
 .play{display:flex;flex-direction:column;gap:10px}
 .side{display:flex;flex-direction:column;gap:10px;--ts:calc(min(100vw - 28px, 492px) / 9.2)}
-.house{position:relative;background:var(--screen);border:1px solid var(--line);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:calc(var(--ts)*4 + 36px)}
+.house{position:relative;background:var(--screen);border:1px solid var(--line);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:10px;justify-content:flex-start;min-height:calc(var(--ts)*4 + 36px)}
 .trow{display:flex;gap:10px;min-height:0;justify-content:center;align-items:center;flex-wrap:wrap}
 .trow:empty{display:none}
 .house .empty{text-align:center;color:var(--muted);font-size:.9rem;padding:8px}
