@@ -40,7 +40,7 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 .dm{display:grid;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:calc(var(--ts)*.22);box-shadow:0 3px 0 var(--tile-edge);cursor:grab;touch-action:none;transition:transform .18s ease, opacity .15s}
 .dm.v{grid-template-rows:1fr 1fr;width:var(--ts);height:calc(var(--ts)*2)}
 .dm.h{grid-template-columns:1fr 1fr;width:calc(var(--ts)*2);height:var(--ts)}
-.dm i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:calc(var(--ts)*.55);color:var(--ink)}
+.dm i{will-change:transform;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:calc(var(--ts)*.55);color:var(--ink)}
 .dm.v i+i{border-top:1.5px solid var(--tile-edge)}
 .dm.h i+i{border-left:1.5px solid var(--tile-edge)}
 .dm.lifted{opacity:.25}
@@ -76,8 +76,8 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 /* ---- the house: tray of dominoes for the picked number ---- */
 .play{display:flex;flex-direction:column;gap:10px}
 .side{display:flex;flex-direction:column;gap:10px;--ts:calc(min(100vw - 28px, 492px) / 9.2)}
-.house{position:relative;background:var(--screen);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:calc(var(--ts)*2 + var(--ts) + 36px)}
-.trow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.house{position:relative;background:var(--screen);border:1px solid var(--line);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:calc(var(--ts)*4 + 36px)}
+.trow{display:flex;gap:10px;min-height:0;justify-content:center;align-items:center;flex-wrap:wrap}
 .trow:empty{display:none}
 .house .empty{text-align:center;color:var(--muted);font-size:.9rem;padding:8px}
 .house .loading{padding:12px}
@@ -94,7 +94,7 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
   .app{max-width:1000px}
   .play{flex-direction:row;align-items:flex-start;justify-content:center;gap:22px}
   .board{--cs:calc(min(560px, 100dvh - 190px) / 9)}
-  .side{width:min(380px,34vw);--ts:46px;position:sticky;top:12px}
-  .house{min-height:calc(46px*3 + 60px)}
+  .side{width:min(380px,34vw);--ts:50px;position:sticky;top:12px}
+  .house{min-height:calc(50px*4 + 46px)}
   .hint{text-align:left}
 }

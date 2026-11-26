@@ -4,7 +4,7 @@
 const PACK_URL = m => `https://raw.githubusercontent.com/sarukan0512-sudo/domoku-daily-levels/main/daily/${m}.json`;
 const $ = id => document.getElementById(id);
 const boardEl=$('board'), trayTop=$('trayTop'), trayOver=$('trayOver'), numbarEl=$('numbar');
-const TOP_MAX=6; // like the app: up to 6 standing in the house, the rest lie flat below
+const ROW_MAX=6; // up to 6 standing dominoes per row in the house; a second row also stands
 
 // ---------- storage (best effort) ----------
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
@@ -138,14 +138,14 @@ function renderTray(){
   const list=doms.filter(d=>inHouse(d)&&(d.v1===sel||d.v2===sel))
     .sort((a,b)=>(a.v1===sel?a.v2:a.v1)-(b.v1===sel?b.v2:b.v1));
   // a new number picked: stand every domino up with that number on top (overflow lies flat, number on the left)
-  if(shownFor!==sel){ list.forEach((d,i)=>{ d.rot=uprightRot(d,sel,i>=TOP_MAX); }); shownFor=sel; }
+  if(shownFor!==sel){ list.forEach(d=>{ d.rot=uprightRot(d,sel,false); }); shownFor=sel; }
   trayTop.innerHTML=''; trayOver.innerHTML='';
   list.forEach((d,i)=>{
     const el=document.createElement('div');
     el.className='dm '+(d.rot%2===0?'v':'h'); el.dataset.id=d.id; el.innerHTML=domHTML(d);
     el.setAttribute('role','button'); el.setAttribute('aria-label',`Domino ${d.v1} and ${d.v2}`);
     el.addEventListener('pointerdown',e=>startPress(e,d,false));
-    (i<TOP_MAX?trayTop:trayOver).appendChild(el);
+    (i<ROW_MAX?trayTop:trayOver).appendChild(el);
   });
   if(!list.length && !done){ trayTop.innerHTML='<div class="empty">Lift the red domino off the grid to try it again.</div>'; }
   renderNumbar();
@@ -228,12 +228,29 @@ function endPress(){
 function onUp(){
   const p=press; if(!p) return;
   if(!p.dragging){ // a tap turns it
-    if(!p.fromGrid){ p.d.rot=(p.d.rot+1)%4; endPress(); renderTray(); const el=document.querySelector(`.dm`)&&document.querySelector(`[data-id="${p.d.id}"]`); if(el) el.classList.add('turn'); haptic(5); save(); }
+    if(!p.fromGrid){ endPress(); turnDomino(p.d, p.src); }
     else endPress();
     return;
   }
   const t=p.target; endPress();
   if(t) place(p.d,t.r,t.c); else { renderAll(); save(); }
+}
+// Turn a tray domino a quarter turn anticlockwise. The tile rotates while its numbers
+// counter-rotate at the same angle and speed, so the digits stay upright the whole way.
+let turning=false;
+function turnDomino(d, el){
+  if(turning) return;
+  const nums=[...el.querySelectorAll('i')];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finish=()=>{ d.rot=(d.rot+1)%4; turning=false; renderTray(); save(); };
+  haptic(5);
+  if(reduce||!el.animate){ finish(); return; }
+  turning=true;
+  const opt={duration:200,easing:'cubic-bezier(.3,.1,.3,1)',fill:'forwards'};
+  el.style.zIndex=2;
+  const a=el.animate([{transform:'rotate(0deg)'},{transform:'rotate(-90deg)'}],opt);
+  nums.forEach(n=>n.animate([{transform:'rotate(0deg)'},{transform:'rotate(90deg)'}],opt));
+  a.onfinish=finish; a.oncancel=finish;
 }
 function onCancel(){ const p=press; endPress(); if(p&&p.dragging) renderAll(); }
 
