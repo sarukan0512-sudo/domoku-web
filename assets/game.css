@@ -115,3 +115,11 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 .dm{position:relative}
 .dm.sel{z-index:6;box-shadow:0 0 0 2px var(--maroon),0 8px 16px rgba(0,0,0,.18)}
 .numbar{touch-action:none;user-select:none}
+
+/* grid select + turn: a wrong domino lifted in place, turning about its pivot face */
+.gsel{position:absolute;z-index:7;pointer-events:none;width:var(--cs);height:var(--cs);transform-origin:50% 50%}
+.gsel .t{position:absolute;background:var(--tile);border:2px solid var(--maroon);border-radius:calc(var(--cs)*.18);box-shadow:0 6px 14px rgba(0,0,0,.18)}
+.gsel .dv{position:absolute;width:var(--cs);height:var(--cs);pointer-events:none}
+.gsel .dv.v::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:1.5px;margin-top:-.75px;background:var(--tile-edge)}
+.gsel .dv.h::after{content:"";position:absolute;top:12%;bottom:12%;left:50%;width:1.5px;margin-left:-.75px;background:var(--tile-edge)}
+.gsel i{position:absolute;width:var(--cs);height:var(--cs);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:calc(var(--cs)*.5);color:var(--bad)}

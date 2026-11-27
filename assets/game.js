@@ -106,9 +106,9 @@ function renderBoard(){
   }
   doms.filter(d=>d.placed&&!d.placed.ok).forEach(d=>{
     const [, , dr, dc]=halves(d,d.placed.rot);
-    const o=document.createElement('div'); o.className='pd'+(d.placed.ok?'':' bad');
+    const o=document.createElement('div'); o.className='pd'+(d.placed.ok?'':' bad'); o.dataset.id=d.id;
     o.style.cssText=`left:calc(var(--cs)*${d.placed.c} + 2px);top:calc(var(--cs)*${d.placed.r} + 2px);width:calc(var(--cs)*${dc?2:1} - 4px);height:calc(var(--cs)*${dr?2:1} - 4px)`;
-    if(!d.placed.ok){ o.addEventListener('pointerdown',e=>startPress(e,d,true)); o.setAttribute('aria-label','Wrong domino — drag it out'); }
+    if(!d.placed.ok){ o.addEventListener('pointerdown',e=>startPress(e,d,true)); o.setAttribute('aria-label','Wrong domino: tap to turn it, or drag it out'); }
     boardEl.appendChild(o);
   });
 }
@@ -198,6 +198,7 @@ function cs(){ return boardEl.getBoundingClientRect().width/9 - 0.67; }
 function beginDrag(){
   const {d,fromGrid}=press;
   press.grab={x:0,y:0}; press.home=null;
+  if(fromGrid && gsel && gsel.d===d) clearGridSel(false);
   if(fromGrid){ // lift a wrong domino off the grid; its digits go back to normal ink
     const {r,c,rot}=d.placed, [, , dr, dc]=halves(d,rot);
     // keep it exactly where it sat relative to the finger (like the app), at most 1.2 cells away
@@ -278,7 +279,7 @@ function onUp(){
   const p=press; if(!p) return;
   if(!p.dragging){ // a tap turns it
     if(!p.fromGrid){ endPress(); tapDomino(p.d, p.src); }
-    else endPress();
+    else { endPress(); tapGrid(p.d); }
     return;
   }
   const t=p.target, home=p.home; endPress();
@@ -320,8 +321,90 @@ function deselect(animate){
 }
 // phone <-> desktop (rotating a tablet, resizing a window): re-lay the house
 (WIDE.addEventListener?WIDE.addEventListener('change',()=>{ deselect(false); if(P) renderTray(); }):0);
+document.addEventListener('pointerdown',e=>{
+  if(!gsel) return;
+  const pd=e.target.closest && e.target.closest('.pd');
+  if(!(pd && +pd.dataset.id===gsel.d.id)) commitGrid();
+},true);
 document.addEventListener('pointerdown',e=>{ if(selEl && !selEl.contains(e.target)) deselect(true); },true);
 function onCancel(){ const p=press; endPress(); if(p&&p.dragging) renderAll(); }
+
+// ---------- grid select + turn (mirrors the app) ----------
+// Tap a wrong domino on the grid: it lifts (1.12, maroon ring) and is selected. Each further tap
+// turns it 90 degrees clockwise about its pivot face (the lower number). Tap anywhere else to
+// set it down: if the new spot is free it stays (and locks in if it's now right, no mistake
+// either way); if it would cover something or leave the grid it turns back the short way.
+let gsel=null; // {d, el, pr, pc, pv, or, oc, ov, angle}
+function tapGrid(d){
+  if(done||failed||!d.placed||d.placed.ok) return;
+  if(gsel && gsel.d===d){ gsel.angle+=90; turnGrid(true); haptic(5); return; }
+  if(gsel) commitGrid();
+  deselect(true);
+  const {r,c,rot}=d.placed, [a,b,dr,dc]=halves(d,rot);
+  const firstIsPivot = a<=b;
+  gsel={d, angle:0,
+    pr: firstIsPivot?r:r+dr, pc: firstIsPivot?c:c+dc, pv: firstIsPivot?a:b,
+    or: firstIsPivot?r+dr:r, oc: firstIsPivot?c+dc:c, ov: firstIsPivot?b:a};
+  const el=document.createElement('div'); el.className='gsel';
+  const dy=gsel.or-gsel.pr, dx=gsel.oc-gsel.pc;
+  el.style.cssText=`left:calc(var(--cs)*${gsel.pc});top:calc(var(--cs)*${gsel.pr})`;
+  el.innerHTML=`<div class="t" style="left:calc(var(--cs)*${Math.min(0,dx)} + 2px);top:calc(var(--cs)*${Math.min(0,dy)} + 2px);width:calc(var(--cs)*${Math.abs(dx)+1} - 4px);height:calc(var(--cs)*${Math.abs(dy)+1} - 4px)"></div>`+
+    `<span class="dv ${dy?'v':'h'}" style="left:calc(var(--cs)*${dx/2});top:calc(var(--cs)*${dy/2})"></span>`+
+    `<i style="left:0;top:0">${gsel.pv}</i><i style="left:calc(var(--cs)*${dx});top:calc(var(--cs)*${dy})">${gsel.ov}</i>`;
+  boardEl.appendChild(el); gsel.el=el;
+  [[gsel.pr,gsel.pc],[gsel.or,gsel.oc]].forEach(([y,x])=>cells[y][x].classList.add('seating'));
+  turnGrid(false); requestAnimationFrame(()=>turnGrid(true,true));
+  haptic(6);
+}
+function turnGrid(animate,lift){
+  const g=gsel; if(!g) return;
+  const t = animate ? `transform .28s ${EASE}` : 'none';
+  const up = lift!==false && (animate||lift);
+  g.el.style.transition=t;
+  g.el.style.transform=`scale(${up?1.12:1}) rotate(${g.angle}deg)`;
+  g.el.querySelectorAll('i').forEach(n=>{ n.style.transition=t; n.style.transform=`rotate(${-g.angle}deg)`; });
+}
+function clearGridSel(){
+  const g=gsel; if(!g) return; gsel=null;
+  if(g.el) g.el.remove();
+  [[g.pr,g.pc],[g.or,g.oc]].forEach(([y,x])=>cells[y][x].classList.remove('seating'));
+}
+function commitGrid(){
+  const g=gsel; if(!g) return;
+  const k=((g.angle/90)%4+4)%4;
+  if(!k){ g.angle=0; g.el.style.transition=`transform .2s ${EASE}`; g.el.style.transform='scale(1) rotate(0deg)'; setTimeout(clearGridSel,200); return; }
+  // where the other face ends up after k clockwise quarter turns about the pivot
+  let dy=g.or-g.pr, dx=g.oc-g.pc; for(let i=0;i<k;i++){ const t=dy; dy=dx; dx=-t; }
+  const nr=g.pr+dy, nc=g.pc+dx;
+  const free = nr>=0&&nr<9&&nc>=0&&nc<9 && (board[nr][nc]===0 || (nr===g.or&&nc===g.oc));
+  if(!free){
+    // can't go there: turn back the short way, with a small shake
+    const m=((g.angle%360)+360)%360; g.angle += (m<=180 ? -m : 360-m);
+    turnGrid(true,false); haptic([10,30,10]);
+    const el=g.el; setTimeout(()=>{ if(el.animate) el.animate([{translate:'0 0'},{translate:'-4px 0'},{translate:'3px 0'},{translate:'0 0'}],{duration:300}); },280);
+    setTimeout(()=>{ if(gsel===g) clearGridSel(); },600);
+    return;
+  }
+  // free: move the other face, keep the pivot, and see if it's right now
+  const d=g.d, {r,c,rot}=d.placed, [, , odr, odc]=halves(d,rot);
+  board[r][c]=0; board[r+odr][c+odc]=0; owner[r][c]=-1; owner[r+odr][c+odc]=-1;
+  let spot=null;
+  for(let ro=0;ro<4&&!spot;ro++){
+    const [a,b,dr2,dc2]=halves(d,ro);
+    if(a===g.pv&&b===g.ov&&g.pr+dr2===nr&&g.pc+dc2===nc) spot={r:g.pr,c:g.pc,rot:ro};
+    else if(a===g.ov&&b===g.pv&&nr+dr2===g.pr&&nc+dc2===g.pc) spot={r:nr,c:nc,rot:ro};
+  }
+  clearGridSel();
+  d.rot=spot.rot; place(d,spot.r,spot.c,true);
+  renderAll();
+  if(d.placed.ok){
+    seat(d,spot.r,spot.c);
+    const [, , dr3, dc3]=halves(d,spot.rot);
+    setTimeout(()=>celebrate([[spot.r,spot.c],[spot.r+dr3,spot.c+dc3]]),420);
+    if(doms.every(x=>x.placed&&x.placed.ok)) return win();
+  }
+  save();
+}
 
 // ---------- seat: the domino drops in, then its border dissolves into the cells ----------
 // Same timings as the app: 0.1s drop (1.09 -> 0.95, ease-in), a soft halo, then 0.4s settle
