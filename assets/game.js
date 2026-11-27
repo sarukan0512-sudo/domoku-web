@@ -188,7 +188,7 @@ function startPress(e,d,fromGrid){
   if(done||failed) return;
   e.preventDefault();
   const src=e.currentTarget;
-  press={d,fromGrid,src,x:e.clientX,y:e.clientY,dragging:false,pid:e.pointerId,target:null};
+  press={d,fromGrid,src,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,ptype:e.pointerType,dragging:false,pid:e.pointerId,target:null};
   // listen on window: a grid domino's outline is rebuilt mid-drag, so the source element can't own the pointer
   window.addEventListener('pointermove',onMove);
   window.addEventListener('pointerup',onUp);
@@ -197,8 +197,14 @@ function startPress(e,d,fromGrid){
 function cs(){ return boardEl.getBoundingClientRect().width/9 - 0.67; }
 function beginDrag(){
   const {d,fromGrid}=press;
+  press.grab={x:0,y:0}; press.home=null;
   if(fromGrid){ // lift a wrong domino off the grid; its digits go back to normal ink
     const {r,c,rot}=d.placed, [, , dr, dc]=halves(d,rot);
+    // keep it exactly where it sat relative to the finger (like the app), at most 1.2 cells away
+    const br=boardEl.getBoundingClientRect(), cell=br.width/9;
+    let gx=br.left+cell*(c+(dc?1:.5))-press.x, gy=br.top+cell*(r+(dr?1:.5))-press.y;
+    const m=Math.hypot(gx,gy), cap=cell*1.2; if(m>cap){ gx*=cap/m; gy*=cap/m; }
+    press.grab={x:gx,y:gy}; press.home={r,c,rot};
     board[r][c]=0; board[r+dr][c+dc]=0; owner[r][c]=-1; owner[r+dr][c+dc]=-1;
     d.rot=rot; d.placed=null; renderBoard();
   } else press.src.classList.add('lifted');
@@ -208,21 +214,43 @@ function beginDrag(){
   el.style[dr?'gridTemplateRows':'gridTemplateColumns']='1fr 1fr';
   el.innerHTML=`<i style="font-size:${s*.5}px">${a}</i><i style="font-size:${s*.5}px;${dr?'border-top':'border-left'}:1.5px solid var(--tile-edge)">${b}</i>`;
   document.body.appendChild(el); press.el=el; press.s=s; press.dragging=true;
+  // Touch: lift the domino half an inch above the finger so the thumb doesn't hide it.
+  // From the house it pops up in 0.1s. Picked back up off the grid it stays under the finger
+  // and only gains that lift as the finger moves DOWN, so small nudges don't make it jump.
+  press.touch = press.ptype!=='mouse';
+  press.liftMax = press.touch ? 48 : 0;           // 0.5in in CSS px
+  press.t0=performance.now(); press.gentle=0; press.prevY=press.cy=press.y; press.cx=press.x;
+  press.raf=requestAnimationFrame(follow);
   haptic(8);
 }
-function onMove(e){
-  if(!press||e.pointerId!==press.pid) return;
-  if(!press.dragging){ if(Math.hypot(e.clientX-press.x,e.clientY-press.y)<7) return; beginDrag(); }
-  const {el,s,d}=press, [, , dr]=halves(d);
-  // hold the domino a little above the finger so it isn't hidden on phones
-  const lift = e.pointerType==='touch' ? s*1.1 : 0;
-  const w=dr?s:2*s, h=dr?2*s:s, left=e.clientX-w/2, top=e.clientY-h/2-lift;
+function follow(){
+  const p=press; if(!p||!p.dragging) return;
+  const {el,s,d}=p, [, , dr]=halves(d);
+  let ox, oy;
+  if(p.home){
+    const dy=p.cy-p.prevY; p.prevY=p.cy;
+    if(dy>0) p.gentle=Math.min(p.liftMax, p.gentle+dy);       // finger moving down the screen
+    const blend = p.liftMax ? p.gentle/p.liftMax : 1;
+    ox=p.grab.x*(1-blend); oy=p.grab.y*(1-blend)-p.gentle;
+  } else {
+    const k=Math.min(1,(performance.now()-p.t0)/100), e=1-(1-k)*(1-k);
+    ox=0; oy=-p.liftMax*e;
+  }
+  const w=dr?s:2*s, h=dr?2*s:s, left=p.cx+ox-w/2, top=p.cy+oy-h/2;
   el.style.left=left+'px'; el.style.top=top+'px';
-  // first half's centre picks the anchor cell
+  // the preview follows the domino, not the finger: first half's centre picks the cell
   const br=boardEl.getBoundingClientRect(), cell=br.width/9;
   const c=Math.floor((left+s/2-br.left)/cell), r=Math.floor((top+s/2-br.top)/cell);
   setTarget(valid(r,c,d)?{r,c}:null);
+  p.raf=requestAnimationFrame(follow);
 }
+function onMove(e){
+  if(!press||e.pointerId!==press.pid) return;
+  press.cx=e.clientX; press.cy=e.clientY;
+  if(!press.dragging){ if(Math.hypot(e.clientX-press.x,e.clientY-press.y)<7) return; beginDrag(); }
+}
+// picked up off the grid and dropped straight back on the same two cells: not a new move
+function sameSpot(d,t,home){ return t.r===home.r && t.c===home.c && d.rot===home.rot; }
 function valid(r,c,d){
   const [, , dr, dc]=halves(d), r2=r+dr, c2=c+dc;
   return r>=0&&c>=0&&r2<9&&c2<9&&board[r][c]===0&&board[r2][c2]===0;
@@ -242,6 +270,7 @@ function setTarget(t){
 function endPress(){
   const p=press; if(!p) return;
   window.removeEventListener('pointermove',onMove); window.removeEventListener('pointerup',onUp); window.removeEventListener('pointercancel',onCancel);
+  if(p.raf) cancelAnimationFrame(p.raf);
   if(p.el) p.el.remove(); if(ghostEl){ghostEl.remove();ghostEl=null;}
   press=null;
 }
@@ -252,7 +281,8 @@ function onUp(){
     else endPress();
     return;
   }
-  const t=p.target; endPress();
+  const t=p.target, home=p.home; endPress();
+  if(t && home && sameSpot(p.d,t,home)){ p.d.rot=home.rot; place(p.d,home.r,home.c,true); renderAll(); save(); return; }
   if(t){ if(selD===p.d){ selD=null; selEl=null; } place(p.d,t.r,t.c); } else { renderAll(); save(); }
 }
 // ---------- tray select + turn (mirrors the app) ----------
