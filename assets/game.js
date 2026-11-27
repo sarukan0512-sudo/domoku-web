@@ -347,11 +347,14 @@ function tapGrid(d){
     or: firstIsPivot?r+dr:r, oc: firstIsPivot?c+dc:c, ov: firstIsPivot?b:a};
   const el=document.createElement('div'); el.className='gsel';
   const dy=gsel.or-gsel.pr, dx=gsel.oc-gsel.pc;
-  el.style.cssText=`left:calc(var(--cs)*${gsel.pc});top:calc(var(--cs)*${gsel.pr})`;
+  // drawn on the page, above the board and the house, so turning past the grid edge isn't clipped
+  const br=boardEl.getBoundingClientRect(), bw=boardEl.clientWidth, cs=bw/9;
+  const ox=br.left+boardEl.clientLeft+window.scrollX, oy=br.top+boardEl.clientTop+window.scrollY;
+  el.style.cssText=`--cs:${cs}px;left:${ox+cs*gsel.pc}px;top:${oy+cs*gsel.pr}px`;
   el.innerHTML=`<div class="t" style="left:calc(var(--cs)*${Math.min(0,dx)} + 2px);top:calc(var(--cs)*${Math.min(0,dy)} + 2px);width:calc(var(--cs)*${Math.abs(dx)+1} - 4px);height:calc(var(--cs)*${Math.abs(dy)+1} - 4px)"></div>`+
     `<span class="dv ${dy?'v':'h'}" style="left:calc(var(--cs)*${dx/2});top:calc(var(--cs)*${dy/2})"></span>`+
     `<i style="left:0;top:0">${gsel.pv}</i><i style="left:calc(var(--cs)*${dx});top:calc(var(--cs)*${dy})">${gsel.ov}</i>`;
-  boardEl.appendChild(el); gsel.el=el;
+  document.body.appendChild(el); gsel.el=el;
   [[gsel.pr,gsel.pc],[gsel.or,gsel.oc]].forEach(([y,x])=>cells[y][x].classList.add('seating'));
   turnGrid(false); requestAnimationFrame(()=>turnGrid(true,true));
   haptic(6);
