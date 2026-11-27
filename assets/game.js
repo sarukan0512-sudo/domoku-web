@@ -347,14 +347,16 @@ function tapGrid(d){
     or: firstIsPivot?r+dr:r, oc: firstIsPivot?c+dc:c, ov: firstIsPivot?b:a};
   const el=document.createElement('div'); el.className='gsel';
   const dy=gsel.or-gsel.pr, dx=gsel.oc-gsel.pc;
-  // drawn on the page, above the board and the house, so turning past the grid edge isn't clipped
-  const br=boardEl.getBoundingClientRect(), bw=boardEl.clientWidth, cs=bw/9;
-  const ox=br.left+boardEl.clientLeft+window.scrollX, oy=br.top+boardEl.clientTop+window.scrollY;
+  // drawn in the board's wrapper (not clipped by the board), positioned from layout values so
+  // pinch-zoom and scrolling can't shift it. The outer layer turns about the pivot face; the
+  // inner layer grows about the domino's centre so it stays centred over its two squares.
+  const wrap=boardEl.parentElement, cs=boardEl.clientWidth/9;
+  const ox=boardEl.offsetLeft+boardEl.clientLeft, oy=boardEl.offsetTop+boardEl.clientTop;
   el.style.cssText=`--cs:${cs}px;left:${ox+cs*gsel.pc}px;top:${oy+cs*gsel.pr}px`;
-  el.innerHTML=`<div class="t" style="left:calc(var(--cs)*${Math.min(0,dx)} + 2px);top:calc(var(--cs)*${Math.min(0,dy)} + 2px);width:calc(var(--cs)*${Math.abs(dx)+1} - 4px);height:calc(var(--cs)*${Math.abs(dy)+1} - 4px)"></div>`+
+  el.innerHTML=`<div class="in" style="transform-origin:${(dx/2+.5)*cs}px ${(dy/2+.5)*cs}px"><div class="t" style="left:calc(var(--cs)*${Math.min(0,dx)} + 2px);top:calc(var(--cs)*${Math.min(0,dy)} + 2px);width:calc(var(--cs)*${Math.abs(dx)+1} - 4px);height:calc(var(--cs)*${Math.abs(dy)+1} - 4px)"></div>`+
     `<span class="dv ${dy?'v':'h'}" style="left:calc(var(--cs)*${dx/2});top:calc(var(--cs)*${dy/2})"></span>`+
-    `<i style="left:0;top:0">${gsel.pv}</i><i style="left:calc(var(--cs)*${dx});top:calc(var(--cs)*${dy})">${gsel.ov}</i>`;
-  document.body.appendChild(el); gsel.el=el;
+    `<i style="left:0;top:0">${gsel.pv}</i><i style="left:calc(var(--cs)*${dx});top:calc(var(--cs)*${dy})">${gsel.ov}</i></div>`;
+  wrap.appendChild(el); gsel.el=el; gsel.inner=el.firstChild;
   [[gsel.pr,gsel.pc],[gsel.or,gsel.oc]].forEach(([y,x])=>cells[y][x].classList.add('seating'));
   turnGrid(false); requestAnimationFrame(()=>turnGrid(true,true));
   haptic(6);
@@ -363,8 +365,9 @@ function turnGrid(animate,lift){
   const g=gsel; if(!g) return;
   const t = animate ? `transform .28s ${EASE}` : 'none';
   const up = lift!==false && (animate||lift);
-  g.el.style.transition=t;
-  g.el.style.transform=`scale(${up?1.12:1}) rotate(${g.angle}deg)`;
+  g.el.style.transition=t; g.inner.style.transition=t;
+  g.el.style.transform=`rotate(${g.angle}deg)`;
+  g.inner.style.transform=`scale(${up?1.12:1})`;
   g.el.querySelectorAll('i').forEach(n=>{ n.style.transition=t; n.style.transform=`rotate(${-g.angle}deg)`; });
 }
 function clearGridSel(){
@@ -375,7 +378,7 @@ function clearGridSel(){
 function commitGrid(){
   const g=gsel; if(!g) return;
   const k=((g.angle/90)%4+4)%4;
-  if(!k){ g.angle=0; g.el.style.transition=`transform .2s ${EASE}`; g.el.style.transform='scale(1) rotate(0deg)'; setTimeout(clearGridSel,200); return; }
+  if(!k){ g.angle=0; g.el.style.transition=g.inner.style.transition=`transform .2s ${EASE}`; g.el.style.transform='rotate(0deg)'; g.inner.style.transform='scale(1)'; setTimeout(clearGridSel,200); return; }
   // where the other face ends up after k clockwise quarter turns about the pivot
   let dy=g.or-g.pr, dx=g.oc-g.pc; for(let i=0;i<k;i++){ const t=dy; dy=dx; dx=-t; }
   const nr=g.pr+dy, nc=g.pc+dx;

@@ -117,6 +117,8 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 .numbar{touch-action:none;user-select:none}
 
 /* grid select + turn: a wrong domino lifted in place, turning about its pivot face */
+.boardwrap{position:relative}
+.gsel .in{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs)}
 .gsel{position:absolute;z-index:60;pointer-events:none;width:var(--cs);height:var(--cs);transform-origin:50% 50%}
 .gsel .t{position:absolute;background:var(--tile);border:2px solid var(--maroon);border-radius:calc(var(--cs)*.18);box-shadow:0 6px 14px rgba(0,0,0,.18)}
 .gsel .dv{position:absolute;width:var(--cs);height:var(--cs);pointer-events:none}
