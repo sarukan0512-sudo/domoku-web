@@ -88,11 +88,11 @@ h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;ma
 .side.dk .cells span{background:#3a2a1f;color:var(--page)}
 .side.dk .cells span.slot{background:#4a3226}
 .fly{position:absolute;left:48px;top:0;display:grid;grid-template-columns:1fr 1fr;width:94px;height:46px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:8px;box-shadow:0 4px 0 var(--tile-edge);
-  color:var(--ink);animation:land 3.6s cubic-bezier(.5,0,.2,1) infinite}
+  color:var(--ink);animation:land 3.2s ease-in-out infinite}
 .fly i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:1.2rem}
 .fly i+i{border-left:1.5px solid var(--tile-edge)}
 .fly i:first-child{color:var(--maroon)}
-@keyframes land{0%,12%{transform:translateY(-64px) rotate(-90deg)}40%{transform:translateY(-64px) rotate(0)}66%,100%{transform:translateY(0) rotate(0)}}
+@keyframes land{0%{transform:translateY(-58px);opacity:0}12%,38%{transform:translateY(-58px);opacity:1}52%{transform:translateY(0) scale(1.06);opacity:1}60%,88%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(0);opacity:0}}
 
 /* what it asks of you */
 .asks{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:52px}
