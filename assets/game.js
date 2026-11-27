@@ -485,12 +485,14 @@ function win(){
   setTimeout(()=>showWin(false),1300);
 }
 function lose(){
+  clearGridSel();
   failed=true; stopTimer(); save();
   openSheet({icon:'x',title:'Out of mistakes',text:`That was ${maxMistakes} wrong dominoes. The puzzle resets so you can have another go.`,
     stats:[['Day',dayNumber?'#'+dayNumber:'–'],['Time',fmt(elapsed)],['Placed',doms.filter(d=>d.placed&&d.placed.ok).length+'/'+doms.length]],
     actions:[['Try again','primary',reset],['Home','ghost',()=>location.href='/']]});
 }
 function reset(){
+  clearGridSel(); deselect(false);
   closeSheet(); failed=false; mistakes=0; elapsed=0;
   board=P.initialBoard.map(r=>r.slice()); owner=board.map(r=>r.map(()=>-1));
   doms.forEach(d=>d.placed=null); shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
@@ -545,6 +547,10 @@ function restore(){
   (s.placed||[]).forEach(p=>{ const d=doms.find(x=>x.id===p.id); if(!d) return; d.rot=p.rot; if(valid(p.r,p.c,d)) place(d,p.r,p.c,true); });
 }
 
-window.addEventListener('resize',()=>{ if(P) renderBoard(); });
+window.addEventListener('resize',()=>{
+  if(!P) return;
+  renderBoard();
+  if(gsel){ const d=gsel.d, a=gsel.angle; clearGridSel(); tapGrid(d); if(gsel){ gsel.angle=a; turnGrid(false,true); } }
+});
 boot();
 })();
