@@ -357,6 +357,9 @@ function tapGrid(d){
     `<span class="dv ${dy?'v':'h'}" style="left:calc(var(--cs)*${dx/2});top:calc(var(--cs)*${dy/2})"></span>`+
     `<i style="left:0;top:0">${gsel.pv}</i><i style="left:calc(var(--cs)*${dx});top:calc(var(--cs)*${dy})">${gsel.ov}</i></div>`;
   wrap.appendChild(el); gsel.el=el; gsel.inner=el.firstChild;
+  // snap exactly onto the pivot square: measure both on screen (same zoom/scroll), nudge the difference
+  { const er=el.getBoundingClientRect(), cr=cells[gsel.pr][gsel.pc].getBoundingClientRect(), k=er.width/cs||1;
+    el.style.left=(ox+cs*gsel.pc+(cr.left-er.left)/k)+'px'; el.style.top=(oy+cs*gsel.pr+(cr.top-er.top)/k)+'px'; }
   [[gsel.pr,gsel.pc],[gsel.or,gsel.oc]].forEach(([y,x])=>cells[y][x].classList.add('seating'));
   turnGrid(false); requestAnimationFrame(()=>turnGrid(true,true));
   haptic(6);
