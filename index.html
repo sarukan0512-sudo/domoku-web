@@ -4,153 +4,223 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DomoKu — Domino Sudoku Puzzle</title>
-<meta name="description" content="DomoKu is sudoku played with dominoes. Drag each domino into the grid so every row, column and box holds 1–9. A new daily puzzle every day — play free on the web, iPhone and Android.">
-<meta property="og:title" content="DomoKu — Domino Sudoku Puzzle">
-<meta property="og:description" content="Sudoku, played with dominoes. A new daily puzzle every day.">
+<meta name="description" content="DomoKu is sudoku with a second rule: numbers come joined as dominoes, so every move is two deductions at once. A new daily level every day — play free on the web, iPhone and Android.">
+<meta property="og:title" content="DomoKu — Sudoku, with a second rule">
+<meta property="og:description" content="Numbers come in joined pairs. Every move is two deductions at once. Start today's level.">
 <meta property="og:url" content="https://domoku.app/">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#7b2022">
+<meta name="theme-color" content="#f4efe6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='2' width='36' height='60' rx='8' fill='%237b2022'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='17' r='4.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='41' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='53' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <link rel="stylesheet" href="/assets/site.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"DomoKu: Domino Sudoku Puzzle","operatingSystem":"iOS, Android","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"publisher":{"@type":"Organization","name":"Klipso"}}</script>
 <style>
-header.top{padding-block:18px}
-header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
-header.top .wordmark{font-size:1.5rem}
-header.top nav{display:flex;gap:18px;font-weight:600;font-size:.95rem}
-header.top nav a{text-decoration:none;color:var(--muted)}
-header.top nav a:hover{color:var(--ink)}
+/* ───────── Hero: the board itself, blurred, with one way in ───────── */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;isolation:isolate;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.scene{position:absolute;inset:-6%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,40px);
+  filter:blur(7px) saturate(1.05);transform:scale(1.04);z-index:-2;animation:drift 22s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{from{transform:scale(1.04) translate3d(-1%,0,0)}to{transform:scale(1.09) translate3d(1%,-1.5%,0)}}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(244,239,230,.86),rgba(244,239,230,.55) 60%,rgba(244,239,230,.35))}
 
-.hero{padding-block:40px 64px}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
-.hero h1{margin:0}
-.hero h1 .wordmark{font-size:clamp(3.2rem,9vw,5.6rem)}
-.hero .tagline-caps{margin:14px 0 22px}
-.hero p.lede{font-size:1.2rem;color:var(--muted);max-width:30ch;margin:0 0 28px;text-wrap:balance}
-.hero .ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.hero .stores{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.hero .daynote{margin-top:16px;font-size:.88rem;color:var(--muted)}
+.board{width:min(78vh,62vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);background:var(--frame);gap:1px;border:5px solid var(--frame);border-radius:12px;flex:none}
+.board span{background:var(--cell);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(4.6vh,3.6vw);color:var(--ink)}
+.board span.alt{background:var(--cell2)}
+.board span.br{box-shadow:inset -3px 0 0 var(--frame)} .board span.bb{box-shadow:inset 0 -3px 0 var(--frame)}
+.board span.br.bb{box-shadow:inset -3px 0 0 var(--frame),inset 0 -3px 0 var(--frame)}
+.board span.p{color:var(--maroon)}
+.house{width:min(40vh,30vw);background:var(--screen);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:16px;flex:none}
+.house .bar{display:grid;grid-template-columns:repeat(9,1fr);font-weight:800;color:var(--muted);text-align:center;font-size:min(2.6vh,1.9vw)}
+.house .bar b{color:var(--ink);outline:2px solid var(--ink);border-radius:6px}
+.house .row{display:flex;gap:10px;justify-content:center}
+.tile{display:grid;grid-template-rows:1fr 1fr;width:min(5.4vh,4vw);aspect-ratio:1/2;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:8px;box-shadow:0 3px 0 var(--tile-edge)}
+.tile i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:min(2.6vh,2vw)}
+.tile i+i{border-top:1.5px solid var(--tile-edge)}
 
-/* Demo board */
-.demo{justify-self:center;width:min(100%,400px);background:var(--screen);border-radius:26px;padding:18px;box-shadow:var(--shadow);border:1px solid var(--line)}
-.demo .bar{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.9rem;margin-bottom:12px;color:var(--muted)}
-.demo .bar b{color:var(--ink)}
-.mini{display:grid;grid-template-columns:repeat(9,1fr);border:3px solid var(--frame);border-radius:8px;overflow:hidden;background:var(--frame);gap:1px;aspect-ratio:1;max-width:100%}
-.mini span{background:var(--cell);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:clamp(.8rem,3.4vw,1.15rem);color:var(--ink)}
-.mini span.alt{background:var(--cell2)}
-.mini span.br{box-shadow:inset -2px 0 0 var(--frame)}
-.mini span.bb{box-shadow:inset 0 -2px 0 var(--frame)}
-.mini span.br.bb{box-shadow:inset -2px 0 0 var(--frame),inset 0 -2px 0 var(--frame)}
-.mini span.placed{color:var(--maroon);animation:pop .5s ease both}
-@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-.demo .tray{display:flex;gap:10px;justify-content:center;margin-top:14px;min-height:76px;align-items:center}
-.dom{display:inline-grid;grid-template-rows:1fr 1fr;width:36px;height:70px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:8px;box-shadow:0 3px 0 var(--tile-edge)}
-.dom i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:1.15rem}
-.dom i+i{border-top:1.5px solid var(--tile-edge)}
-.dom.h{grid-template-rows:none;grid-template-columns:1fr 1fr;width:70px;height:36px}
-.dom.h i+i{border-top:0;border-left:1.5px solid var(--tile-edge)}
+.door{text-align:center;padding:24px max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center}
+.door .wordmark{font-size:clamp(3.4rem,11vw,7rem)}
+.door .tagline-caps{margin:16px 0 0}
+.door .date{margin:34px 0 14px;display:inline-flex;align-items:center;gap:10px;font-weight:700;color:var(--muted);font-size:.95rem}
+.door .date .cal{display:inline-grid;grid-template-rows:auto 1fr;width:40px;border-radius:8px;overflow:hidden;background:var(--maroon);color:#fff;text-align:center;line-height:1}
+.door .date .cal small{font-size:.55rem;letter-spacing:.12em;padding:4px 0 2px;font-weight:800}
+.door .date .cal b{font-size:1.15rem;padding:2px 0 6px}
+.start{font-size:1.15rem;padding:18px 34px;border-radius:16px}
+.start svg{transition:transform .2s}
+.start:hover svg{transform:translateX(3px)}
+.door .after{margin-top:16px;font-size:.88rem;color:var(--muted)}
+.scroll-cue{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--muted);font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;font-weight:700;text-decoration:none}
+.scroll-cue svg{animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(5px)}}
+.topbar{position:absolute;top:0;left:0;right:0;padding:18px max(18px,env(safe-area-inset-right,0px)) 0;padding-top:calc(18px + env(safe-area-inset-top,0px));display:flex;justify-content:flex-end;gap:10px}
+.topbar a{font-weight:700;font-size:.9rem;text-decoration:none;color:var(--ink);background:rgba(255,250,242,.7);border:1px solid var(--line);padding:8px 14px;border-radius:999px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 
-section{padding-block:56px}
-section h2{font-size:clamp(1.7rem,4vw,2.3rem);margin:0 0 10px;letter-spacing:-.02em;text-wrap:balance}
-section .sub{color:var(--muted);margin:0 0 34px;max-width:60ch}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.card{background:var(--screen);border:1px solid var(--line);border-radius:20px;padding:24px;min-width:0}
-.card .n{display:inline-flex;width:34px;height:34px;border-radius:10px;background:var(--hl);color:var(--maroon);align-items:center;justify-content:center;font-weight:800;margin-bottom:12px}
-.card h3{margin:0 0 6px;font-size:1.12rem}
-.card p{margin:0;color:var(--muted)}
+/* ───────── Story ───────── */
+section{padding-block:96px}
+.kicker{font-size:.75rem;letter-spacing:.32em;text-transform:uppercase;font-weight:800;color:var(--maroon);margin:0 0 14px}
+h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;margin:0 0 18px;text-wrap:balance;max-width:18ch}
+.lead{font-size:clamp(1.08rem,2vw,1.25rem);color:var(--muted);max-width:56ch;margin:0}
+.lead strong{color:var(--ink)}
 
-.features{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.feat{background:var(--cell);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
-.feat svg{width:28px;height:28px;stroke:var(--maroon);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:10px}
-.feat h3{margin:0 0 4px;font-size:1rem}
-.feat p{margin:0;color:var(--muted);font-size:.93rem}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:22px;align-items:stretch;margin-top:56px}
+.side{background:var(--screen);border:1px solid var(--line);border-radius:24px;padding:28px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.side.dk{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.side h3{margin:0;font-size:1.25rem;letter-spacing:-.01em}
+.side .tag{font-size:.7rem;letter-spacing:.26em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+.side.dk .tag{color:#d9a6a0}
+.side ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-weight:600;font-size:.95rem}
+.side li{display:flex;gap:10px;align-items:flex-start}
+.side li::before{content:"";flex:none;width:8px;height:8px;margin-top:.5em;border-radius:2px;background:var(--tile-edge)}
+.side.dk li{color:rgba(244,239,230,.72)}
+.side.dk li::before{background:#8a6a58}
+.side.dk li.new{color:#fff}
+.side.dk li.new::before{background:#d9a6a0;box-shadow:0 0 0 3px rgba(217,166,160,.25)}
+.vs{align-self:center;font-weight:900;color:var(--tile-edge);font-size:1.1rem;letter-spacing:.1em}
 
-.band{background:var(--maroon);color:#fff;border-radius:28px;padding:44px 32px;text-align:center}
-.band h2{color:#fff}
-.band p{color:rgba(255,255,255,.82);margin:0 auto 24px;max-width:46ch}
+/* little diagrams */
+.fig{height:150px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.cells{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:2px;background:var(--frame);border:3px solid var(--frame);border-radius:8px;position:relative}
+.cells span{background:var(--cell);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;color:var(--ink)}
+.cells span.q{color:var(--maroon);background:var(--hl)}
+.side.dk .cells{background:#6b4a36;border-color:#6b4a36}
+.side.dk .cells span{background:#3a2a1f;color:var(--page)}
+.side.dk .cells span.slot{background:#4a3226}
+.fly{position:absolute;left:48px;top:0;display:grid;grid-template-columns:1fr 1fr;width:94px;height:46px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:8px;box-shadow:0 4px 0 var(--tile-edge);
+  color:var(--ink);animation:land 3.6s cubic-bezier(.5,0,.2,1) infinite}
+.fly i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:1.2rem}
+.fly i+i{border-left:1.5px solid var(--tile-edge)}
+.fly i:first-child{color:var(--maroon)}
+@keyframes land{0%,12%{transform:translateY(-64px) rotate(-90deg)}40%{transform:translateY(-64px) rotate(0)}66%,100%{transform:translateY(0) rotate(0)}}
+
+/* what it asks of you */
+.asks{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:52px}
+.ask{border-top:2px solid var(--ink);padding-top:20px;min-width:0}
+.ask .n{font-weight:900;font-size:.8rem;letter-spacing:.2em;color:var(--maroon)}
+.ask h3{margin:8px 0 8px;font-size:1.3rem;letter-spacing:-.015em}
+.ask p{margin:0;color:var(--muted)}
+
+/* the house */
+.housebox{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.house.demo{width:100%;max-width:420px;justify-self:center;box-shadow:var(--shadow)}
+.house.demo .bar{font-size:1.15rem}
+.house.demo .bar button{appearance:none;border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:6px;padding:6px 0}
+.house.demo .bar button[aria-pressed="true"]{color:var(--ink);outline:2px solid var(--ink)}
+.house.demo .row{min-height:96px;flex-wrap:wrap}
+.house.demo .tile{width:42px;animation:rise .35s ease both}
+.house.demo .tile i{font-size:1.15rem}
+.house.demo .tile i:first-child{color:var(--maroon)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+.band{background:var(--maroon);color:#fff;border-radius:32px;padding:64px 32px;text-align:center}
+.band h2{color:#fff;margin-inline:auto}
+.band p{color:rgba(255,255,255,.82);margin:0 auto 28px;max-width:46ch}
 .band .btn-primary{background:#fff;color:var(--maroon);box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.band .stores{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.band .stores{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
 .band .store{background:rgba(0,0,0,.25);color:#fff}
 
 footer{padding-block:40px 56px;color:var(--muted);font-size:.9rem}
 footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;align-items:center}
 footer nav{display:flex;flex-wrap:wrap;gap:18px}
-footer a{text-decoration:none}
-footer a:hover{color:var(--ink)}
+footer a{text-decoration:none} footer a:hover{color:var(--ink)}
+
+.js .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.js .reveal.in{opacity:1;transform:none}
 
 @media (max-width:860px){
-  .hero .wrap{grid-template-columns:1fr;gap:36px}
-  .hero{padding-block:16px 40px}
-  .steps{grid-template-columns:1fr}
-  .features{grid-template-columns:1fr 1fr}
-  header.top nav a.hide-sm{display:none}
+  .scene{flex-direction:column;gap:18px}
+  .board{width:min(92vw,58vh)}
+  .board span{font-size:min(5.4vw,3.4vh)}
+  .house{width:min(92vw,58vh);padding:12px;gap:10px}
+  .house .bar{font-size:min(4vw,2.4vh)}
+  .tile{width:min(8vw,5vh)} .tile i{font-size:min(4vw,2.4vh)}
+  .versus{grid-template-columns:1fr}.vs{justify-self:center}
+  .asks{grid-template-columns:1fr;gap:28px}
+  .housebox{grid-template-columns:1fr;gap:36px}
+  section{padding-block:72px}
+  .band{padding:44px 20px}
 }
-@media (max-width:460px){.features{grid-template-columns:1fr}.band{padding:34px 20px}}
+@media (prefers-reduced-motion:reduce){
+  .scene,.fly,.scroll-cue svg{animation:none}
+  .js .reveal{opacity:1;transform:none;transition:none}
+}
 </style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="wordmark" href="/" aria-label="DomoKu home">Do<span class="mo">mo</span>Ku</a>
-  <nav><a class="hide-sm" href="#how">How to play</a><a class="hide-sm" href="#get">Get the app</a><a href="/play/" style="color:var(--maroon)">Play</a></nav>
-</div></header>
+
+<header class="hero">
+  <div class="scene" aria-hidden="true">
+    <div class="board" id="board"></div>
+    <div class="house" id="heroHouse"></div>
+  </div>
+
+  <nav class="topbar"><a href="#different">What is it?</a><a href="#get">Get the app</a></nav>
+
+  <div class="door">
+    <h1 style="margin:0"><span class="wordmark">Do<span class="mo">mo</span>Ku</span></h1>
+    <div class="tagline-caps">Dominoes × Sudoku</div>
+    <div class="date"><span class="cal"><small id="calM">NOV</small><b id="calD">27</b></span><span id="dateLine">Today's level is ready</span></div>
+    <a class="btn btn-primary start" href="/play/">Start today's level
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <div class="after">Free, in your browser. One level for everyone, new every midnight.</div>
+  </div>
+
+  <a class="scroll-cue" href="#different">Scroll
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
+</header>
 
 <main>
-<section class="hero"><div class="wrap">
-  <div>
-    <h1><span class="wordmark">Do<span class="mo">mo</span>Ku</span></h1>
-    <div class="tagline-caps">Dominoes × Sudoku</div>
-    <p class="lede">Sudoku, played with dominoes. Slide each tile into the grid until every row, column and box holds 1 to 9.</p>
-    <div class="ctas">
-      <a class="btn btn-primary" href="/play/">Play today's puzzle
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="btn btn-ghost" href="#how">How it works</a>
-    </div>
-    <div class="stores">
-      <a class="store" href="https://apps.apple.com/app/id6764337188" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8s2.300-1.300 3.100-2.500c1-1.400 1.400-2.800 1.400-2.900 0 0-2.700-1-2.700-4.100zM13.900 5c.7-.9 1.200-2 1-3.200-1 0-2.300.7-3 1.600-.7.700-1.200 1.900-1.100 3.100 1.200.1 2.300-.6 3.100-1.500z"/></svg>
-        <span><small>Download on the</small><b>App Store</b></span></a>
-      <a class="store" href="https://play.google.com/store/apps/details?id=com.klipso.domoku" rel="noopener">
-        <svg viewBox="0 0 24 24"><path fill="#34A853" d="M4 2.6 13.6 12 4 21.4c-.4-.2-.6-.6-.6-1.1V3.7c0-.5.2-.9.6-1.1z"/><path fill="#FBBC04" d="m16.9 15.1-3.3-3.1 3.3-3.1 3.6 2.1c1 .6 1 1.5 0 2.1z"/><path fill="#EA4335" d="M16.9 15.1 13.6 12 4 21.4c.4.2.9.2 1.4-.1z"/><path fill="#4285F4" d="M16.9 8.9 5.4 2.7c-.5-.3-1-.3-1.4-.1L13.6 12z"/></svg>
-        <span><small>Get it on</small><b>Google Play</b></span></a>
-    </div>
-    <div class="daynote" id="daynote">A new daily puzzle drops at midnight UK time.</div>
-  </div>
+<section id="different"><div class="wrap">
+  <p class="kicker reveal">Why DomoKu is different</p>
+  <h2 class="reveal">Sudoku has played the same way for decades. We added a second rule.</h2>
+  <p class="lead reveal">In sudoku you place one number in one square. In DomoKu the numbers come <strong>joined in pairs</strong>, as dominoes. Every tile has to land on two squares side by side, and <strong>both</strong> numbers have to be right. One move, two deductions.</p>
 
-  <div class="demo" aria-hidden="true">
-    <div class="bar"><b>DomoKu Daily</b><span id="demoTime">0:42</span></div>
-    <div class="mini" id="mini"></div>
-    <div class="tray" id="tray"></div>
-  </div>
-</div></section>
-
-<section id="how"><div class="wrap">
-  <h2>How to play</h2>
-  <p class="sub">If you know sudoku, you already know the rules. The twist is that numbers arrive two at a time, joined together.</p>
-  <div class="steps">
-    <div class="card"><div class="n">1</div><h3>Pick up a domino</h3><p>Each domino carries two numbers. Tap it to turn it, standing up or lying flat.</p></div>
-    <div class="card"><div class="n">2</div><h3>Drop it in the grid</h3><p>Drag it over two empty squares side by side. You'll see where it lands before you let go.</p></div>
-    <div class="card"><div class="n">3</div><h3>Fill every line with 1–9</h3><p>No repeats in any row, column or 3×3 box. Finish the grid to solve the puzzle.</p></div>
+  <div class="versus">
+    <div class="side reveal">
+      <span class="tag">Classic sudoku</span>
+      <div class="fig"><div class="cells"><span>5</span><span class="q">?</span><span>2</span><span>8</span><span></span><span>9</span></div></div>
+      <h3>One number, one square</h3>
+      <ul><li>No repeats in a row</li><li>No repeats in a column</li><li>No repeats in a 3×3 box</li></ul>
+    </div>
+    <div class="vs reveal">VS</div>
+    <div class="side dk reveal">
+      <span class="tag">DomoKu</span>
+      <div class="fig"><div class="cells"><span>5</span><span class="slot"></span><span class="slot"></span><span>8</span><span>1</span><span>9</span><div class="fly"><i>3</i><i>7</i></div></div></div>
+      <h3>Two numbers, joined, on two squares</h3>
+      <ul><li>No repeats in a row, column or box</li><li class="new">Each pair must fit, side by side</li><li class="new">Upright or flat: the same tile lands in different lines</li><li class="new">Every tile is used once, so each move changes what's left</li></ul>
+    </div>
   </div>
 </div></section>
 
 <section><div class="wrap">
-  <h2>More in the app</h2>
-  <p class="sub">The web plays today's daily. The app has everything else.</p>
-  <div class="features">
-    <div class="feat"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><h3>Daily puzzle</h3><p>One puzzle for everyone, every day, with a streak to protect.</p></div>
-    <div class="feat"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><h3>Weekly leagues</h3><p>Climb through the leagues against players at your level.</p></div>
-    <div class="feat"><svg viewBox="0 0 24 24"><path d="M4 18h3V9H4zM10.5 18h3V5h-3zM17 18h3v-6h-3z"/></svg><h3>Four difficulties</h3><p>Easy to Expert, thousands of handmade puzzles.</p></div>
-    <div class="feat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><h3>Themes</h3><p>Forest, lava, swamp and more to play in.</p></div>
+  <p class="kicker reveal">What it asks of you</p>
+  <h2 class="reveal">A puzzle that makes you think in pairs.</h2>
+  <div class="asks">
+    <div class="ask reveal"><span class="n">01</span><h3>See two moves at once</h3><p>A 3 might fit here, but does its partner 7 fit in the square next to it? Every placement is checked twice, in two different lines.</p></div>
+    <div class="ask reveal"><span class="n">02</span><h3>Turn the problem around</h3><p>Rotate a tile and its numbers change lines. Upright, they share a column. Flat, they share a row. Which way round becomes part of the logic.</p></div>
+    <div class="ask reveal"><span class="n">03</span><h3>Plan the whole house</h3><p>You have exactly the tiles the grid needs. Place one carelessly and the last few won't fit, so you start thinking several moves ahead.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap housebox">
+  <div>
+    <p class="kicker reveal">The house</p>
+    <h2 class="reveal">Every tile, sorted by number.</h2>
+    <p class="lead reveal">Your dominoes wait in the house. Pick a number from 1 to 9 and every tile carrying it stands up with that number on top, so you can scan your options at a glance. Try it.</p>
+  </div>
+  <div class="house demo reveal" id="demoHouse" aria-label="Example house">
+    <div class="bar" role="group" aria-label="Pick a number" id="demoBar"></div>
+    <div class="row" id="demoRow"></div>
   </div>
 </div></section>
 
 <section id="get"><div class="wrap">
-  <div class="band">
-    <h2>Keep your streak going</h2>
-    <p>Free on iPhone, iPad and Android. Your daily, your league and your stats, all in your pocket.</p>
-    <a class="btn btn-primary" href="/play/">Play today's puzzle</a>
+  <div class="band reveal">
+    <h2>Today's level is waiting.</h2>
+    <p>Play it free in your browser, or get the app for every difficulty, weekly leagues, themes and your streak in your pocket.</p>
+    <a class="btn btn-primary start" href="/play/">Start today's level</a>
     <div class="stores">
       <a class="store" href="https://apps.apple.com/app/id6764337188" rel="noopener"><span><small>Download on the</small><b>App Store</b></span></a>
       <a class="store" href="https://play.google.com/store/apps/details?id=com.klipso.domoku" rel="noopener"><span><small>Get it on</small><b>Google Play</b></span></a>
@@ -169,27 +239,50 @@ footer a:hover{color:var(--ink)}
 </div></footer>
 
 <script>
-document.getElementById('yr').textContent=new Date().getFullYear();
-// Animated demo board: a solved grid with a few dominoes dropping in.
 (function(){
+  // Today's date, UK time (the daily turns over at UK midnight)
+  const now=new Date();
+  const fmt=(o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'Europe/London'},o)).format(now);
+  document.getElementById('calM').textContent=fmt({month:'short'}).toUpperCase();
+  document.getElementById('calD').textContent=fmt({day:'numeric'});
+  document.getElementById('dateLine').textContent=fmt({weekday:'long'})+"'s level is ready";
+  document.getElementById('yr').textContent=fmt({year:'numeric'});
+
+  // Blurred board behind the hero: a part-solved grid
   const sol=[[5,3,4,6,7,8,9,1,2],[6,7,2,1,9,5,3,4,8],[1,9,8,3,4,2,5,6,7],[8,5,9,7,6,1,4,2,3],[4,2,6,8,5,3,7,9,1],[7,1,3,9,2,4,8,5,6],[9,6,1,5,3,7,2,8,4],[2,8,7,4,1,9,6,3,5],[3,4,5,2,8,6,1,7,9]];
-  const holes=[[[1,3],[1,4]],[[4,4],[5,4]],[[6,6],[6,7]],[[2,1],[3,1]],[[7,4],[7,5]],[[0,7],[1,7]]];
-  const empty=new Set(holes.flat().map(([r,c])=>r*9+c));
-  [[0,2],[3,6],[5,0],[8,3],[2,5],[6,2],[8,8],[4,0],[0,5],[7,8],[5,7],[3,3]].forEach(([r,c])=>empty.add(r*9+c));
-  const mini=document.getElementById('mini'),tray=document.getElementById('tray');const cells=[];
-  for(let r=0;r<9;r++)for(let c=0;c<9;c++){const s=document.createElement('span');
-    if(((r/3|0)+(c/3|0))%2)s.classList.add('alt');if(c==2||c==5)s.classList.add('br');if(r==2||r==5)s.classList.add('bb');
-    s.textContent=empty.has(r*9+c)?'':sol[r][c];mini.appendChild(s);cells.push(s);}
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let i=0;
-  function showTray(){tray.innerHTML='';holes.slice(i,i+3).forEach(h=>{const d=document.createElement('div');d.className='dom'+(h[0][0]===h[1][0]?' h':'');
-    d.innerHTML='<i>'+sol[h[0][0]][h[0][1]]+'</i><i>'+sol[h[1][0]][h[1][1]]+'</i>';tray.appendChild(d);});}
-  function step(){
-    if(i>=holes.length){setTimeout(()=>{holes.forEach(h=>h.forEach(([r,c])=>{cells[r*9+c].textContent='';cells[r*9+c].classList.remove('placed');}));i=0;showTray();setTimeout(step,1400);},2600);return;}
-    holes[i].forEach(([r,c])=>{const s=cells[r*9+c];s.textContent=sol[r][c];s.classList.remove('placed');void s.offsetWidth;s.classList.add('placed');});
-    i++;showTray();setTimeout(step,1300);
+  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const board=document.getElementById('board');
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const s=document.createElement('span');
+    if(((r/3|0)+(c/3|0))%2)s.classList.add('alt');
+    if(c==2||c==5)s.classList.add('br'); if(r==2||r==5)s.classList.add('bb');
+    const k=rnd(); if(k<.42)s.textContent=sol[r][c]; else if(k<.55){s.textContent=sol[r][c];s.classList.add('p');}
+    board.appendChild(s);
   }
-  showTray(); if(!reduce) setTimeout(step,1200); else {holes.forEach(h=>h.forEach(([r,c])=>cells[r*9+c].textContent=sol[r][c]));tray.innerHTML='';}
+  document.getElementById('heroHouse').innerHTML='<div class="bar">'+[1,2,3,4,5,6,7,8,9].map(n=>n==4?'<b>4</b>':'<span>'+n+'</span>').join('')+'</div>'+
+    [[[4,1],[4,7],[4,9],[4,2]],[[4,6],[4,3],[4,8]]].map(row=>'<div class="row">'+row.map(([a,b])=>'<div class="tile"><i>'+a+'</i><i>'+b+'</i></div>').join('')+'</div>').join('');
+
+  // Interactive house: pick a number, its tiles stand up with it on top
+  const tiles=[[1,4],[1,7],[2,9],[2,5],[3,7],[3,8],[4,6],[4,9],[5,8],[5,6],[6,9],[6,1],[7,2],[7,8],[8,4],[8,2],[9,1],[9,3],[2,6],[3,5],[1,8],[4,7],[5,2],[6,3]];
+  const bar=document.getElementById('demoBar'),row=document.getElementById('demoRow');
+  function pick(n){
+    bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==n));
+    row.innerHTML='';
+    tiles.filter(t=>t.includes(n)).forEach((t,i)=>{
+      const other=t[0]==n?t[1]:t[0];
+      const d=document.createElement('div');d.className='tile';d.style.animationDelay=(i*50)+'ms';
+      d.innerHTML='<i>'+n+'</i><i>'+other+'</i>';row.appendChild(d);
+    });
+  }
+  for(let n=1;n<=9;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.n=n;b.onclick=()=>pick(n);bar.appendChild(b);}
+  pick(3);
+
+  // Scroll reveals
+  const els=document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12});
+    els.forEach(e=>io.observe(e));
+  } else els.forEach(e=>e.classList.add('in'));
 })();
 </script>
 </body>
