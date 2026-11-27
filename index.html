@@ -80,8 +80,8 @@ h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;ma
 .vs{align-self:center;font-weight:900;color:var(--tile-edge);font-size:1.1rem;letter-spacing:.1em}
 
 /* little diagrams */
-.fig{height:150px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
-.cells{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:2px;background:var(--frame);border:3px solid var(--frame);border-radius:8px;position:relative}
+.fig{height:216px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.cells{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:2px;background:var(--frame);border:3px solid var(--frame);border-radius:8px;position:relative}
 .cells span{background:var(--cell);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;color:var(--ink)}
 .cells span.q{color:var(--maroon);background:var(--hl)}
 .side.dk .cells{background:#6b4a36;border-color:#6b4a36}
@@ -180,14 +180,14 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   <div class="versus">
     <div class="side reveal">
       <span class="tag">Classic sudoku</span>
-      <div class="fig"><div class="cells"><span>5</span><span class="q">?</span><span>2</span><span>8</span><span></span><span>9</span></div></div>
+      <div class="fig"><div class="cells"><span>5</span><span class="q">?</span><span>2</span><span>8</span><span></span><span>9</span><span>3</span><span>6</span><span>4</span></div></div>
       <h3>One number, one square</h3>
       <ul><li>No repeats in a row</li><li>No repeats in a column</li><li>No repeats in a 3×3 box</li></ul>
     </div>
     <div class="vs reveal">VS</div>
     <div class="side dk reveal">
       <span class="tag">DomoKu</span>
-      <div class="fig"><div class="cells"><span>5</span><span class="slot"></span><span class="slot"></span><span>8</span><span>1</span><span>9</span><div class="fly"><i>3</i><i>7</i></div></div></div>
+      <div class="fig"><div class="cells"><span>5</span><span class="slot"></span><span class="slot"></span><span>8</span><span>1</span><span>9</span><span>2</span><span>6</span><span>4</span><div class="fly"><i>3</i><i>7</i></div></div></div>
       <h3>Two numbers, joined, on two squares</h3>
       <ul><li>No repeats in a row, column or box</li><li class="new">Each pair must fit, side by side</li><li class="new">Upright or flat: the same tile lands in different lines</li><li class="new">Every tile is used once, so each move changes what's left</li></ul>
     </div>
