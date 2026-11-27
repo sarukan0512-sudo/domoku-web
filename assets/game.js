@@ -4,7 +4,10 @@
 const PACK_URL = m => `https://raw.githubusercontent.com/sarukan0512-sudo/domoku-daily-levels/main/daily/${m}.json`;
 const $ = id => document.getElementById(id);
 const boardEl=$('board'), trayTop=$('trayTop'), trayOver=$('trayOver'), numbarEl=$('numbar');
-const ROW_MAX=6; // up to 6 standing dominoes per row in the house; a second row also stands
+// The house: desktop shows two rows of standing dominoes (6 a row). Phones match the app:
+// 7 standing in the first row, the rest lie flat underneath with the picked number on the left.
+const WIDE=matchMedia('(min-width:860px) and (min-aspect-ratio:1/1)');
+const rowMax=()=>WIDE.matches?6:7;
 
 // ---------- storage (best effort) ----------
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
@@ -144,22 +147,25 @@ function renderNumbar(){
   });
 }
 function uprightRot(d,n,flat){ const first = d.v1===n; return flat ? (first?1:3) : (first?0:2); }
+const restRot = d => uprightRot(d, sel, !!d.trayFlat);   // how a domino sits in the house when not picked up
 function renderTray(){
   if(sel && !countFor(sel)) sel=nextDigit(sel);
   const list=doms.filter(d=>inHouse(d)&&(d.v1===sel||d.v2===sel))
     .sort((a,b)=>(a.v1===sel?a.v2:a.v1)-(b.v1===sel?b.v2:b.v1));
   // a new number picked: stand every domino up with that number on top (overflow lies flat, number on the left)
-  if(shownFor!==sel){ list.forEach(d=>{ d.rot=uprightRot(d,sel,false); }); shownFor=sel; }
+  const per=rowMax();
+  list.forEach((d,i)=>{ const f = !WIDE.matches && i>=per; if(f!==!!d.trayFlat){ d.trayFlat=f; if(d!==selD) d.rot=restRot(d); } });
+  if(shownFor!==sel){ list.forEach(d=>{ if(d!==selD) d.rot=restRot(d); }); shownFor=sel; }
   if(selD && !list.includes(selD)) { selD=null; selEl=null; }
   trayTop.innerHTML=''; trayOver.innerHTML='';
   list.forEach((d,i)=>{
     const el=document.createElement('div');
-    const idle=uprightRot(d,sel,false), [ia,ib]=halves(d,idle);
-    el.className='dm v'; el.dataset.id=d.id; el.innerHTML=`<i>${ia}</i><i>${ib}</i>`;
+    const idle=restRot(d), [ia,ib]=halves(d,idle);
+    el.className='dm '+(idle%2?'h':'v'); el.dataset.id=d.id; el.innerHTML=`<i>${ia}</i><i>${ib}</i>`;
     if(d===selD){ selEl=el; applyTurn(el,selAngle,true,false); }
     el.setAttribute('role','button'); el.setAttribute('aria-label',`Domino ${d.v1} and ${d.v2}`);
     el.addEventListener('pointerdown',e=>startPress(e,d,false));
-    (i<ROW_MAX?trayTop:trayOver).appendChild(el);
+    (i<per?trayTop:trayOver).appendChild(el);
   });
   if(!list.length && !done){ trayTop.innerHTML='<div class="empty">Lift the red domino off the grid to try it again.</div>'; }
   renderNumbar();
@@ -266,7 +272,7 @@ function applyTurn(el,angle,selected,animate){
 function tapDomino(d,el){
   if(selD!==d){ deselect(true); selD=d; selEl=el; selAngle=0; }
   selAngle+=90;
-  const idle=uprightRot(d,sel,false);
+  const idle=restRot(d);
   let r=idle; for(let k=0;k<(selAngle/90)%4;k++) r=(r+3)%4; // clockwise quarter turns
   d.rot=r;
   applyTurn(el,selAngle,true,true);
@@ -275,13 +281,15 @@ function tapDomino(d,el){
 function deselect(animate){
   if(!selD) return;
   const d=selD, el=selEl; selD=null; selEl=null;
-  d.rot=uprightRot(d,sel,false);
+  d.rot=restRot(d);
   if(!el||!el.isConnected||!animate){ if(el) applyTurn(el,0,false,false); return; }
   const m=((selAngle%360)+360)%360, back = m<=180 ? -m : 360-m;  // shortest way home
   applyTurn(el,selAngle+back,false,true);
   setTimeout(()=>{ if(el.isConnected&&el!==selEl){ applyTurn(el,0,false,false);
     if(el.animate) el.animate([{translate:'0 0'},{translate:'-5px 0'},{translate:'4px 0'},{translate:'0 0'}],{duration:350,easing:'ease-out'}); } },290);
 }
+// phone <-> desktop (rotating a tablet, resizing a window): re-lay the house
+(WIDE.addEventListener?WIDE.addEventListener('change',()=>{ deselect(false); if(P) renderTray(); }):0);
 document.addEventListener('pointerdown',e=>{ if(selEl && !selEl.contains(e.target)) deselect(true); },true);
 function onCancel(){ const p=press; endPress(); if(p&&p.dragging) renderAll(); }
 
