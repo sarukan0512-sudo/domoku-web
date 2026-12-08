@@ -31,7 +31,7 @@ let P=null;            // puzzle {solution, initialBoard, dominoes, difficulty}
 let dayNumber=null;
 let board, owner;      // board values; owner[r][c] = domino id placed there (or -1)
 let doms=[];           // playable dominoes {id,v1,v2,rot,placed:null|{r,c,rot,ok}}
-let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=false;
+let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=false, reopenLose=false;
 let cells=[], tick=null, lastT=0;
 let sel=0, shownFor=-1;   // the house: which number is picked, and which number the tray rotations were last set for
 let hl=0;                 // the highlighted number (picked in the bar or tapped on the grid); 0 = none
@@ -48,7 +48,7 @@ function halves(d,rot){ // [first value, second value, dr, dc]
 async function boot(){
   if(FREE){
     const s=store.get(SAVE_KEY);
-    if(s && s.v===1 && s.puzzle && !s.done && !s.failed) P=s.puzzle;   // carry on the unfinished one
+    if(s && s.v===1 && s.puzzle && !s.done) P=s.puzzle;   // carry on the unfinished one
     else { store.set(SAVE_KEY,null); P=window.DomoKuGen.generate(LEVEL); }
     $('loading').hidden=true;
     setup();
@@ -96,6 +96,7 @@ function setup(){
   updateStats();
   bindBoard();
   if(done){ showWin(true); return; }
+  if(reopenLose && maxMistakes && mistakes>=maxMistakes){ lose(); return; }
   startTimer();
   if(!store.get('domoku-how-seen') || params.get('how')) openHow();
 }
@@ -296,10 +297,19 @@ function follow(){
   }
   const w=dr?s:2*s, h=dr?2*s:s, left=p.cx+ox-w/2, top=p.cy+oy-h/2;
   el.style.left=left+'px'; el.style.top=top+'px';
-  // the preview follows the domino, not the finger: first half's centre picks the cell
-  const br=boardEl.getBoundingClientRect(), cell=br.width/9;
-  const c=Math.floor((left+s/2-br.left)/cell), r=Math.floor((top+s/2-br.top)/cell);
-  setTarget(valid(r,c,d)?{r,c}:null);
+  // Same as the app (TryFindBestPlacement): ANY overlap between the dragged domino and a free
+  // pair of squares facing the same way shows the placeholder there -- even 1% over connects.
+  // With several candidates, the pair it covers most wins.
+  const br=boardEl.getBoundingClientRect(), cell=br.width/9, [, , ddr, ddc]=halves(d);
+  let best=null, bestArea=0;
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    if(!valid(r,c,d)) continue;
+    const px=br.left+c*cell, py=br.top+r*cell, pw=cell*(ddc?2:1), ph=cell*(ddr?2:1);
+    const ox=Math.min(left+w,px+pw)-Math.max(left,px), oy=Math.min(top+h,py+ph)-Math.max(top,py);
+    if(ox<=0||oy<=0) continue;
+    if(ox*oy>bestArea){ bestArea=ox*oy; best={r,c}; }
+  }
+  setTarget(best);
   p.raf=requestAnimationFrame(follow);
 }
 function onMove(e){
@@ -563,14 +573,22 @@ function win(){
 function lose(){
   clearGridSel();
   failed=true; stopTimer(); save();
-  openSheet({icon:'x',title:'Out of mistakes',text:`That was ${maxMistakes} wrong dominoes. The puzzle resets so you can have another go.`,
+  // Like the app: the game doesn't end. Keep going raises the limit by one (3/3 -> 3/4) so the
+  // real number of mistakes is always what's shown; or start the puzzle again.
+  openSheet({icon:'x',title:'Out of mistakes',
+    text:`That's ${mistakes} wrong domino${mistakes===1?'':'es'}. Keep going and finish the puzzle, or start it again.`,
     stats:[[FREE?'Level':'Day',FREE?LEVEL_NAME:(dayNumber?'#'+dayNumber:'–')],['Time',fmt(elapsed)],['Placed',doms.filter(d=>d.placed&&d.placed.ok).length+'/'+doms.length]],
-    actions: FREE ? [['Try again','primary',reset],['New puzzle','ghost',newFree]]
-                  : [['Try again','primary',reset],['Home','ghost',()=>location.href='/']]});
+    actions: FREE ? [['Keep going','primary',keepGoing],['Start again','ghost',reset],['New puzzle','ghost',newFree]]
+                  : [['Keep going','primary',keepGoing],['Start again','ghost',reset]]});
+}
+function keepGoing(){
+  closeSheet(); failed=false; maxMistakes=mistakes+1;
+  updateStats(); save(); startTimer();
 }
 function reset(){
   clearGridSel(); deselect(false);
   closeSheet(); failed=false; mistakes=0; elapsed=0;
+  maxMistakes = /easy/i.test(P.difficulty||'Medium') ? 0 : 3;
   board=P.initialBoard.map(r=>r.slice()); owner=board.map(r=>r.map(()=>-1));
   doms.forEach(d=>d.placed=null); notes=board_blank(); hl=0; shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
 }
@@ -699,14 +717,15 @@ function closeHow(){ $('how').hidden=true; store.set('domoku-how-seen',1); if(ho
 // ---------- save / restore ----------
 function save(){
   if(!P) return;
-  store.set(SAVE_KEY,{v:1,mistakes,elapsed:Math.floor(elapsed),done,failed,
+  store.set(SAVE_KEY,{v:1,mistakes,lim:maxMistakes,elapsed:Math.floor(elapsed),done,failed,
     sel, puzzle: FREE?P:undefined, notes: notes?notes.flat():undefined,
     placed:doms.filter(d=>d.placed).map(d=>({id:d.id,r:d.placed.r,c:d.placed.c,rot:d.placed.rot}))});
 }
 function restore(){
   const s=store.get(SAVE_KEY); if(!s||s.v!==1) return;
-  if(s.failed){ return; } // a lost game starts fresh
   mistakes=s.mistakes|0; elapsed=s.elapsed|0; done=!!s.done;
+  if(maxMistakes && s.lim>maxMistakes) maxMistakes=s.lim;     // they chose to keep going earlier
+  if(s.failed) reopenLose=true;                               // left at the out-of-mistakes popup
   if(s.sel) sel=s.sel;
   if(Array.isArray(s.notes) && s.notes.length===81) notes=[...Array(9)].map((_,r)=>s.notes.slice(r*9,r*9+9));
   (s.placed||[]).forEach(p=>{ const d=doms.find(x=>x.id===p.id); if(!d) return; d.rot=p.rot; if(valid(p.r,p.c,d)) place(d,p.r,p.c,true); });
