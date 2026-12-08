@@ -32,3 +32,6 @@ a{color:inherit}
 .store b{display:block;font-size:1.02rem;line-height:1.15}
 .store svg{width:24px;height:24px;flex:none}
 .store[aria-disabled="true"]{opacity:.55;pointer-events:none}
+html{scroll-behavior:smooth}
+section[id]{scroll-margin-top:20px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

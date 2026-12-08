@@ -14,6 +14,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What is DomoKu?","acceptedAnswer":{"@type":"Answer","text":"DomoKu is a Sudoku variant played with dominoes. The numbers come joined in pairs, and each domino must be placed on two neighbouring squares so that every row, column and 3x3 box has 1 to 9 exactly once."}},
+{"@type":"Question","name":"How do you play DomoKu?","acceptedAnswer":{"@type":"Answer","text":"Pick a number, drag a domino onto two empty squares side by side, and tap a domino to turn it before placing. Both numbers on the domino must be correct. Three mistakes and the level resets, except on Easy."}},
+{"@type":"Question","name":"Is DomoKu free?","acceptedAnswer":{"@type":"Answer","text":"Yes. There is a free daily level and free Easy, Medium, Hard and Expert levels on domoku.app, and the iPhone and Android apps are free to download."}},
+{"@type":"Question","name":"Who made DomoKu?","acceptedAnswer":{"@type":"Answer","text":"DomoKu is made by Sarukan, a solo developer in the UK, under the name Klipso."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"DomoKu: Domino Sudoku Puzzle","operatingSystem":"iOS, Android","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"publisher":{"@type":"Organization","name":"Klipso"}}</script>
 <style>
 /* ───────── Hero: the board itself, blurred, with one way in ───────── */
@@ -70,7 +75,20 @@
 .scroll-cue svg{animation:nudge 1.8s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateY(5px)}}
 @media (max-height:820px),(max-width:600px){.scroll-cue{display:none}}
-.topbar{position:absolute;top:0;left:0;right:0;padding:18px max(18px,env(safe-area-inset-right,0px)) 0;padding-top:calc(18px + env(safe-area-inset-top,0px));display:flex;justify-content:flex-end;gap:10px}
+.topbar{position:absolute;top:0;left:0;right:0;z-index:20;padding:18px max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px));padding-top:calc(18px + env(safe-area-inset-top,0px));display:flex;align-items:flex-start;gap:10px}
+.tb-gap{flex:1}
+.menu{position:relative}
+.menu summary{list-style:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:.9rem;color:var(--ink);background:rgba(255,250,242,.7);border:1px solid var(--line);padding:8px 14px;border-radius:999px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.menu summary::-webkit-details-marker{display:none}
+.menu[open] summary{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.menu-panel{position:absolute;left:0;top:calc(100% + 8px);width:min(360px,calc(100vw - 36px));background:var(--screen);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:10px;animation:drop .2s ease}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.menu-links{display:grid}
+.menu-links a{padding:10px 12px;border-radius:12px;text-decoration:none;font-weight:700;color:var(--ink);background:none!important;border:0!important;backdrop-filter:none!important}
+.menu-links a:hover{background:var(--cell2)!important}
+.menu-info{margin-top:8px;padding:14px;border-radius:14px;background:var(--hl);font-size:.9rem;line-height:1.5}
+.menu-info strong{display:block;font-weight:900;font-size:1rem;line-height:1.35;margin-bottom:6px;color:var(--ink)}
+.menu-info p{margin:0;color:var(--muted)}
 .topbar a{font-weight:700;font-size:.9rem;text-decoration:none;color:var(--ink);background:rgba(255,250,242,.7);border:1px solid var(--line);padding:8px 14px;border-radius:999px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 
 /* ───────── Story ───────── */
@@ -129,6 +147,30 @@ h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;ma
 .house.demo .tile i:first-child{color:var(--maroon)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 
+.howsteps{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:16px;counter-reset:st}
+.howsteps li{background:var(--screen);border:1px solid var(--line);border-radius:20px;padding:18px 16px;min-width:0;counter-increment:st}
+.howsteps h3{margin:12px 0 6px;font-size:1.05rem}
+.howsteps h3::before{content:counter(st) ". ";color:var(--maroon)}
+.howsteps p{margin:0;color:var(--muted);font-size:.92rem}
+.ill{height:64px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ill .tl{display:grid;grid-template-rows:1fr 1fr;width:28px;height:56px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:7px;box-shadow:0 3px 0 var(--tile-edge)}
+.ill .tl.flat{grid-template-rows:none;grid-template-columns:1fr 1fr;width:56px;height:28px}
+.ill .tl i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800}
+.ill .tl.bad{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 25%,transparent)}
+.ill .tl.bad i{color:var(--bad)}
+.ill .arw{color:var(--muted);font-weight:800}
+.ill .slots{display:grid;grid-template-rows:1fr 1fr;gap:3px}
+.ill .slots i{width:26px;height:26px;border:1.5px dashed var(--tile-edge);border-radius:5px}
+.ill .mini{display:grid;grid-template-columns:repeat(3,26px);gap:3px}
+.ill .mini b{height:26px;display:flex;align-items:center;justify-content:center;background:var(--cell2);border-radius:5px}
+#how .housebox{margin-top:64px}
+.subh{font-size:clamp(1.4rem,3vw,1.9rem);letter-spacing:-.02em;margin:0 0 12px}
+.asks{grid-template-columns:repeat(3,1fr)}
+#benefits .asks{row-gap:36px}
+.me{display:grid;grid-template-columns:280px 1fr;gap:56px;align-items:center}
+.me-mark{aspect-ratio:1;border-radius:32px;background:var(--screen);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.me-mark .wordmark{font-size:3.2rem}
+.me-mark small{letter-spacing:.3em;text-transform:uppercase;font-weight:800;color:var(--muted);font-size:.72rem}
 .band{background:var(--maroon);color:#fff;border-radius:32px;padding:64px 32px;text-align:center}
 .band h2{color:#fff;margin-inline:auto}
 .band p{color:rgba(255,255,255,.82);margin:0 auto 28px;max-width:46ch}
@@ -154,9 +196,13 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   .versus{grid-template-columns:1fr}.vs{justify-self:center}
   .asks{grid-template-columns:1fr;gap:28px}
   .housebox{grid-template-columns:1fr;gap:36px}
+  .howsteps{grid-template-columns:1fr 1fr}
+  .me{grid-template-columns:1fr;gap:28px}.me-mark{width:200px}.me-mark .wordmark{font-size:2.3rem}
+  .topbar>a{display:none}
   section{padding-block:72px}
   .band{padding:44px 20px}
 }
+@media (max-width:520px){.howsteps{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){
   .scene,.fly,.scroll-cue svg{animation:none}
   .js .reveal{opacity:1;transform:none;transition:none}
@@ -172,7 +218,31 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
     <div class="house" id="heroHouse"></div>
   </div>
 
-  <nav class="topbar"><a href="/play/?how=1">How to play</a><a href="#different">What is it?</a><a href="#get">Get the app</a></nav>
+  <nav class="topbar">
+    <details class="menu" id="menu">
+      <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</summary>
+      <div class="menu-panel">
+        <nav class="menu-links">
+          <a href="/play/">Play today's daily</a>
+          <a href="/play/?level=easy">Play a level</a>
+          <a href="#how">How to play</a>
+          <a href="#about">About DomoKu</a>
+          <a href="#benefits">Why play DomoKu</a>
+          <a href="#me">About me</a>
+          <a href="#get">Get the app</a>
+        </nav>
+        <!-- ✏️ EDIT HERE: the bold info block. Write about DomoKu in your own words.
+             Search engines and AI assistants read this text, so name the game,
+             what it is and the words people search for (sudoku variant, domino sudoku…). -->
+        <div class="menu-info">
+          <strong>DomoKu is a domino Sudoku puzzle game: a new Sudoku variant where the numbers come joined in pairs as dominoes.</strong>
+          <p>Each domino covers two neighbouring squares, and both numbers must follow the Sudoku rules. Play a free daily level online, practise on Easy, Medium, Hard or Expert, or download DomoKu for iPhone and Android. Made in the UK by Klipso.</p>
+        </div>
+      </div>
+    </details>
+    <span class="tb-gap"></span>
+    <a href="#how">How to play</a><a href="#get">Get the app</a>
+  </nav>
 
   <div class="door">
     <h1 style="margin:0"><span class="wordmark">Do<span class="mo">mo</span>Ku</span></h1>
@@ -197,19 +267,43 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
         <span class="pick-note">A fresh puzzle every time.</span>
       </div>
     </div>
-    <a class="howlink" href="/play/?how=1">New here? How to play</a>
+    <a class="howlink" href="#how">New here? How to play</a>
   </div>
 
-  <a class="scroll-cue" href="#different">Scroll
+  <a class="scroll-cue" href="#how">Scroll
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
 </header>
 
 <main>
-<section id="different"><div class="wrap">
-  <p class="kicker reveal">Why DomoKu is different</p>
+<!-- ───────── How to play ───────── -->
+<section id="how"><div class="wrap">
+  <p class="kicker reveal">How to play</p>
+  <h2 class="reveal">Learn it in a minute.</h2>
+  <p class="lead reveal">If you know Sudoku, you already know most of DomoKu. The one difference: the numbers come <strong>joined in pairs</strong>, as dominoes.</p>
+  <ol class="howsteps">
+    <li class="reveal"><span class="ill"><span class="mini"><b>1</b><b>2</b><b>3</b></span></span><h3>The goal</h3><p>Fill the grid so every row, column and 3×3 box has 1 to 9 exactly once.</p></li>
+    <li class="reveal"><span class="ill"><span class="tl"><i>4</i><i>7</i></span></span><h3>Pick a number</h3><p>Tap a number in the bar. Every domino carrying it stands up in the house with that number on top.</p></li>
+    <li class="reveal"><span class="ill"><span class="tl"><i>3</i><i>8</i></span><span class="arw">→</span><span class="slots"><i></i><i></i></span></span><h3>Place a domino</h3><p>Drag it onto two empty squares side by side. Both numbers have to be right.</p></li>
+    <li class="reveal"><span class="ill"><span class="tl"><i>5</i><i>2</i></span><span class="arw">↻</span><span class="tl flat"><i>5</i><i>2</i></span></span><h3>Turn it first</h3><p>Tap a domino to rotate it. Upright it fills a column, flat it fills a row.</p></li>
+    <li class="reveal"><span class="ill"><span class="tl bad"><i>6</i><i>1</i></span></span><h3>Mistakes</h3><p>A wrong domino turns red and costs a mistake. Three mistakes and the level resets. Easy has no limit.</p></li>
+  </ol>
+  <div class="housebox">
+    <div>
+      <h3 class="reveal subh">The house: every tile, sorted by number.</h3>
+      <p class="lead reveal">Your dominoes wait in the house. Pick a number and every tile carrying it stands up with that number on top, so you can scan your options at a glance. Try it.</p>
+    </div>
+    <div class="house demo reveal" id="demoHouse" aria-label="Example house">
+      <div class="bar" role="group" aria-label="Pick a number" id="demoBar"></div>
+      <div class="row" id="demoRow"></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ───────── About DomoKu ───────── -->
+<section id="about"><div class="wrap">
+  <p class="kicker reveal">About DomoKu</p>
   <h2 class="reveal">Sudoku has played the same way for decades. We added a second rule.</h2>
   <p class="lead reveal">In sudoku you place one number in one square. In DomoKu the numbers come <strong>joined in pairs</strong>, as dominoes. Every tile has to land on two squares side by side, and <strong>both</strong> numbers have to be right. One move, two deductions.</p>
-
   <div class="versus">
     <div class="side reveal">
       <span class="tag">Classic sudoku</span>
@@ -227,25 +321,28 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   </div>
 </div></section>
 
-<section><div class="wrap">
-  <p class="kicker reveal">What it asks of you</p>
-  <h2 class="reveal">A puzzle that makes you think in pairs.</h2>
+<!-- ───────── Benefits ───────── -->
+<section id="benefits"><div class="wrap">
+  <p class="kicker reveal">Why play DomoKu</p>
+  <h2 class="reveal">A daily workout for the logical side of your brain.</h2>
   <div class="asks">
-    <div class="ask reveal"><span class="n">01</span><h3>See two moves at once</h3><p>A 3 might fit here, but does its partner 7 fit in the square next to it? Every placement is checked twice, in two different lines.</p></div>
-    <div class="ask reveal"><span class="n">02</span><h3>Turn the problem around</h3><p>Rotate a tile and its numbers change lines. Upright, they share a column. Flat, they share a row. Which way round becomes part of the logic.</p></div>
-    <div class="ask reveal"><span class="n">03</span><h3>Plan the whole house</h3><p>You have exactly the tiles the grid needs. Place one carelessly and the last few won't fit, so you start thinking several moves ahead.</p></div>
+    <div class="ask reveal"><span class="n">01</span><h3>Think two moves at once</h3><p>Every domino is checked in two places, so you're always weighing a pair of deductions instead of one. It stretches working memory more than classic Sudoku.</p></div>
+    <div class="ask reveal"><span class="n">02</span><h3>Plan ahead</h3><p>You have exactly the tiles the grid needs. Use one carelessly and the last few won't fit, so you learn to think several moves ahead.</p></div>
+    <div class="ask reveal"><span class="n">03</span><h3>A healthy daily habit</h3><p>One daily level for everyone, new every midnight. Five to fifteen minutes is enough, and a streak keeps you coming back.</p></div>
+    <div class="ask reveal"><span class="n">04</span><h3>Grows with you</h3><p>Start on Easy with no mistake limit, then work up through Medium and Hard to Expert as the patterns click.</p></div>
+    <div class="ask reveal"><span class="n">05</span><h3>Always fair</h3><p>Every puzzle is checked by a solver to have exactly one answer. No guessing needed, just logic.</p></div>
+    <div class="ask reveal"><span class="n">06</span><h3>Free, anywhere</h3><p>Play in your browser right here, or on iPhone and Android with leagues, themes and your streak in your pocket.</p></div>
   </div>
 </div></section>
 
-<section><div class="wrap housebox">
+<!-- ───────── About me ───────── -->
+<section id="me"><div class="wrap me">
+  <div class="me-mark reveal" aria-hidden="true"><span class="wordmark">Do<span class="mo">mo</span>Ku</span><small>by Klipso</small></div>
   <div>
-    <p class="kicker reveal">The house</p>
-    <h2 class="reveal">Every tile, sorted by number.</h2>
-    <p class="lead reveal">Your dominoes wait in the house. Pick a number from 1 to 9 and every tile carrying it stands up with that number on top, so you can scan your options at a glance. Try it.</p>
-  </div>
-  <div class="house demo reveal" id="demoHouse" aria-label="Example house">
-    <div class="bar" role="group" aria-label="Pick a number" id="demoBar"></div>
-    <div class="row" id="demoRow"></div>
+    <p class="kicker reveal">About me</p>
+    <h2 class="reveal">Hi, I'm Sarukan.</h2>
+    <p class="lead reveal">I'm a solo developer in the UK. I make DomoKu in the evenings and at weekends alongside my full-time job, under the name Klipso. It started with a simple question: what if Sudoku numbers came in pairs? Nine months of building and testing later, DomoKu was out on iPhone and Android.</p>
+    <p class="lead reveal" style="margin-top:14px">Most of what's in the game now came from players messaging me with ideas. If you've got one, I'd love to hear it at <a href="mailto:klipsodev@gmail.com">klipsodev@gmail.com</a>.</p>
   </div>
 </div></section>
 
@@ -312,6 +409,11 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   }
   for(let n=1;n<=9;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.n=n;b.onclick=()=>pick(n);bar.appendChild(b);}
   pick(3);
+
+  // close the menu after choosing a link, or when tapping elsewhere
+  const menu=document.getElementById('menu');
+  menu.querySelectorAll('.menu-links a').forEach(a=>a.addEventListener('click',()=>menu.open=false));
+  document.addEventListener('click',e=>{ if(menu.open && !menu.contains(e.target)) menu.open=false; });
 
   // Scroll reveals
   const els=document.querySelectorAll('.reveal');

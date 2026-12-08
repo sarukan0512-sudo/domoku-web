@@ -63,6 +63,7 @@
 </div>
 <div class="sheet how" id="how" hidden>
   <div class="sheet-card how-card" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+   <div class="how-scroll" id="howScroll">
     <h2 id="howTitle">How to play</h2>
     <p class="how-lead">It's Sudoku, but the numbers come joined as dominoes.</p>
     <ol class="steps">
@@ -71,9 +72,10 @@
       <li><span class="ill"><span class="tile"><i>3</i><i>8</i></span><span class="arrow">→</span><span class="slots"><i></i><i></i></span></span><div><b>Place a domino</b>Drag it onto two empty squares side by side. Both numbers have to be right.</div></li>
       <li><span class="ill"><span class="tile"><i>5</i><i>2</i></span><span class="arrow">↻</span><span class="tile flat"><i>5</i><i>2</i></span></span><div><b>Turn it first</b>Tap a domino to rotate it. Upright it fills a column, flat it fills a row.</div></li>
       <li><span class="ill"><span class="tile bad"><i>6</i><i>1</i></span></span><div><b>Mistakes</b>A wrong domino turns red and costs a mistake. Tap it to turn it, or drag it off and try again. Three mistakes and the level resets (Easy has no limit).</div></li>
-      <li><span class="ill"><span class="mini"><b class="hi">6</b><b></b><b class="hi">6</b></span></span><div><b>Helpers</b>Tap a number on the grid to highlight every copy of it. Turn on Pencil to jot small notes in empty squares.</div></li>
     </ol>
     <div class="sheet-actions"><button class="btn btn-primary" id="howClose" type="button">Let's play</button></div>
+   </div>
+   <div class="pill-track" id="howTrack" aria-hidden="true"><div class="pill-thumb" id="howThumb"></div></div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>

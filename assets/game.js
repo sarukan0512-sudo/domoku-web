@@ -34,7 +34,7 @@ let doms=[];           // playable dominoes {id,v1,v2,rot,placed:null|{r,c,rot,o
 let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=false;
 let cells=[], tick=null, lastT=0;
 let sel=0, shownFor=-1;   // the house: which number is picked, and which number the tray rotations were last set for
-let hl=0;                 // a number tapped on the grid: highlighted everywhere (0 = follow the picked number)
+let hl=0;                 // the highlighted number (picked in the bar or tapped on the grid); 0 = none
 let pencil=false, notes=null; // pencil mode, and notes[r][c] = bitmask of noted numbers (bit n = number n)
 const SAVE_KEY = FREE ? 'domoku-web-free-'+LEVEL : 'domoku-web-'+today;
 
@@ -117,7 +117,7 @@ function renderAll(){ renderBoard(); renderTray(); }
 function renderBoard(){
   boardEl.querySelectorAll('.pd').forEach(e=>e.remove());
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
-    const el=cells[r][c], v=board[r][c], o=owner[r][c], hn=hl||sel;
+    const el=cells[r][c], v=board[r][c], o=owner[r][c], hn=hl;
     const nm = !v && notes ? notes[r][c] : 0;
     if(nm){ let h='<span class="notes">'; for(let n=1;n<=9;n++) h+= (nm>>n)&1 ? `<i${n===hn?' class="on"':''}>${n}</i>` : '<i></i>'; el.innerHTML=h+'</span>'; }
     else el.textContent=v||'';
@@ -160,7 +160,7 @@ function buildNumbar(){
   const stop=()=>{ scrubbing=false; };
   numbarEl.addEventListener('pointerup',stop); numbarEl.addEventListener('pointercancel',stop);
 }
-function pick(n){ if(n===sel && !hl) return; deselect(false); sel=n; hl=0; renderAll(); save(); }
+function pick(n){ if(n===sel && hl===n) return; deselect(false); sel=n; hl=n; renderAll(); save(); }
 function renderNumbar(){
   numbarEl.querySelectorAll('button').forEach(b=>{
     const n=+b.dataset.n, c=countFor(n);
@@ -588,8 +588,14 @@ function bindBoard(){
       else { if(countFor(v) && v!==sel){ deselect(false); sel=v; } hl=v; }
       renderAll(); haptic(4); save(); return;
     }
-    if(pencil && sel){ notes[r][c]^=(1<<sel); hl=0; renderBoard(); haptic(4); save(); return; }
+    if(pencil && sel){ notes[r][c]^=(1<<sel); renderBoard(); haptic(4); save(); return; }
     if(hl){ hl=0; renderBoard(); }
+  });
+  // tap anywhere that isn't the grid, the number bar or the house: the highlight goes away
+  document.addEventListener('click',e=>{
+    if(!hl || !e.target.closest) return;
+    if(e.target.closest('#board,#numbar,#house,.tools,.sheet,.gsel')) return;
+    hl=0; renderBoard();
   });
   const pb=$('pencilBtn');
   pb.addEventListener('click',()=>setPencil(!pencil));
@@ -615,7 +621,26 @@ function setPencil(on){
 }
 // ---------- how to play ----------
 let howWasRunning=false;
-function openHow(){ howWasRunning=running; stopTimer(); $('how').hidden=false; }
+function openHow(){ howWasRunning=running; stopTimer(); $('how').hidden=false; $('howScroll').scrollTop=0; requestAnimationFrame(syncPill); }
+// the how-to card scrolls with its own slim oval bar inside the card (no browser scrollbar)
+function syncPill(){
+  const sc=$('howScroll'), tr=$('howTrack'), th=$('howThumb'); if(!sc||!tr) return;
+  const ratio=sc.clientHeight/sc.scrollHeight;
+  tr.hidden = ratio>=0.999;
+  const H=tr.clientHeight, h=Math.max(36,H*ratio), max=sc.scrollHeight-sc.clientHeight;
+  th.style.height=h+'px'; th.style.transform=`translateY(${max?(H-h)*sc.scrollTop/max:0}px)`;
+}
+(function(){
+  const sc=$('howScroll'), tr=$('howTrack'), th=$('howThumb'); if(!sc) return;
+  sc.addEventListener('scroll',syncPill,{passive:true});
+  window.addEventListener('resize',syncPill);
+  let drag=null;
+  th.addEventListener('pointerdown',e=>{ e.preventDefault(); drag={y:e.clientY,top:sc.scrollTop}; th.setPointerCapture(e.pointerId); th.classList.add('on'); });
+  th.addEventListener('pointermove',e=>{ if(!drag) return; const H=tr.clientHeight-th.offsetHeight, max=sc.scrollHeight-sc.clientHeight; sc.scrollTop=drag.top+(e.clientY-drag.y)*(H?max/H:0); });
+  const end=()=>{ drag=null; th.classList.remove('on'); };
+  th.addEventListener('pointerup',end); th.addEventListener('pointercancel',end);
+  tr.addEventListener('pointerdown',e=>{ if(e.target!==tr) return; const r=tr.getBoundingClientRect(); sc.scrollTop=(e.clientY-r.top)/r.height*(sc.scrollHeight-sc.clientHeight); });
+})();
 function closeHow(){ $('how').hidden=true; store.set('domoku-how-seen',1); if(howWasRunning && P && !done && !failed) startTimer(); }
 
 // ---------- save / restore ----------
