@@ -42,18 +42,34 @@
 .door{text-align:center;padding:24px max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center}
 .door .wordmark{font-size:clamp(3.4rem,11vw,7rem)}
 .door .tagline-caps{margin:16px 0 0}
-.door .date{margin:34px 0 14px;display:inline-flex;align-items:center;gap:10px;font-weight:700;color:var(--muted);font-size:.95rem}
-.door .date .cal{display:inline-grid;grid-template-rows:auto 1fr;width:40px;border-radius:8px;overflow:hidden;background:var(--maroon);color:#fff;text-align:center;line-height:1}
-.door .date .cal small{font-size:.55rem;letter-spacing:.12em;padding:4px 0 2px;font-weight:800}
-.door .date .cal b{font-size:1.15rem;padding:2px 0 6px}
+.choose{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(560px,100%)}
+.pick{min-width:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 14px;border-radius:22px;background:rgba(255,250,242,.86);border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pick-tag{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--maroon)}
+.pick .cal{display:inline-grid;grid-template-rows:auto 1fr;width:48px;border-radius:10px;overflow:hidden;background:var(--maroon);color:#fff;text-align:center;line-height:1}
+.pick .cal small{font-size:.6rem;letter-spacing:.12em;padding:5px 0 2px;font-weight:800}
+.pick .cal b{font-size:1.35rem;padding:2px 0 7px}
+.pick-line{font-weight:700;color:var(--muted);font-size:.9rem;text-wrap:balance}
+.pick .btn{width:100%;padding:13px 10px}
+.pick.daily:hover .btn{background:var(--maroon-2)}
+.pick-note{font-size:.78rem;color:var(--muted);text-wrap:balance}
+.diffs{display:grid;gap:8px;width:100%}
+.diffs a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--cell);border:1.5px solid var(--line);text-decoration:none;font-weight:800;color:var(--ink);transition:border-color .12s,transform .12s}
+.diffs a:hover{border-color:var(--maroon);transform:translateY(-1px)}
+.pp{display:inline-grid;grid-template-columns:repeat(3,4px);grid-template-rows:repeat(3,4px);gap:2px;padding:3px;border:1.5px solid var(--tile-edge);border-radius:5px;background:var(--tile)}
+.pp b{width:4px;height:4px;border-radius:50%;background:var(--maroon)}
+.pp b.off{background:transparent}
+.howlink{margin-top:18px;font-weight:700;font-size:.9rem;color:var(--muted)}
+.howlink:hover{color:var(--ink)}
+@media (max-width:380px){.choose{gap:10px}.pick{padding:14px 10px}.diffs a{padding:9px 9px;font-size:.92rem}}
 .start{font-size:1.15rem;padding:18px 34px;border-radius:16px}
 .start svg{transition:transform .2s}
 .start:hover svg{transform:translateX(3px)}
-.door .after{margin-top:16px;font-size:.88rem;color:var(--muted)}
+
 .scroll-cue{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;
   color:var(--muted);font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;font-weight:700;text-decoration:none}
 .scroll-cue svg{animation:nudge 1.8s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateY(5px)}}
+@media (max-height:820px),(max-width:600px){.scroll-cue{display:none}}
 .topbar{position:absolute;top:0;left:0;right:0;padding:18px max(18px,env(safe-area-inset-right,0px)) 0;padding-top:calc(18px + env(safe-area-inset-top,0px));display:flex;justify-content:flex-end;gap:10px}
 .topbar a{font-weight:700;font-size:.9rem;text-decoration:none;color:var(--ink);background:rgba(255,250,242,.7);border:1px solid var(--line);padding:8px 14px;border-radius:999px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 
@@ -156,15 +172,32 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
     <div class="house" id="heroHouse"></div>
   </div>
 
-  <nav class="topbar"><a href="#different">What is it?</a><a href="#get">Get the app</a></nav>
+  <nav class="topbar"><a href="/play/?how=1">How to play</a><a href="#different">What is it?</a><a href="#get">Get the app</a></nav>
 
   <div class="door">
     <h1 style="margin:0"><span class="wordmark">Do<span class="mo">mo</span>Ku</span></h1>
     <div class="tagline-caps">Dominoes × Sudoku</div>
-    <div class="date"><span class="cal"><small id="calM">NOV</small><b id="calD">27</b></span><span id="dateLine">Today's level is ready</span></div>
-    <a class="btn btn-primary start" href="/play/">Start today's level
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <div class="after">Free, in your browser. One level for everyone, new every midnight.</div>
+    <div class="choose">
+      <a class="pick daily" href="/play/">
+        <span class="pick-tag">Daily level</span>
+        <span class="cal"><small id="calM">NOV</small><b id="calD">27</b></span>
+        <span class="pick-line" id="dateLine">Today's level is ready</span>
+        <span class="btn btn-primary">Play daily
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span class="pick-note">One level for everyone, new every midnight.</span>
+      </a>
+      <div class="pick levels">
+        <span class="pick-tag">Play a level</span>
+        <div class="diffs">
+          <a href="/play/?level=easy"><span>Easy</span><i class="pp" data-n="1"></i></a>
+          <a href="/play/?level=medium"><span>Medium</span><i class="pp" data-n="2"></i></a>
+          <a href="/play/?level=hard"><span>Hard</span><i class="pp" data-n="3"></i></a>
+          <a href="/play/?level=expert"><span>Expert</span><i class="pp" data-n="4"></i></a>
+        </div>
+        <span class="pick-note">A fresh puzzle every time.</span>
+      </div>
+    </div>
+    <a class="howlink" href="/play/?how=1">New here? How to play</a>
   </div>
 
   <a class="scroll-cue" href="#different">Scroll
@@ -219,7 +252,7 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
 <section id="get"><div class="wrap">
   <div class="band reveal">
     <h2>Today's level is waiting.</h2>
-    <p>Play it free in your browser, or get the app for every difficulty, weekly leagues, themes and your streak in your pocket.</p>
+    <p>Play it free in your browser, or get the app for weekly leagues, themes, hints and your streak in your pocket.</p>
     <a class="btn btn-primary start" href="/play/">Start today's level</a>
     <div class="stores">
       <a class="store" href="https://apps.apple.com/app/id6764337188" rel="noopener"><span><small>Download on the</small><b>App Store</b></span></a>
@@ -247,6 +280,9 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   document.getElementById('calD').textContent=fmt({day:'numeric'});
   document.getElementById('dateLine').textContent=fmt({weekday:'long'})+"'s level is ready";
   document.getElementById('yr').textContent=fmt({year:'numeric'});
+  // difficulty pips on the level buttons (same pattern as the game header)
+  const PAT={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8]};
+  document.querySelectorAll('.pp').forEach(p=>{const n=+p.dataset.n;p.innerHTML=[...Array(9)].map((_,i)=>'<b class="'+(PAT[n].includes(i)?'':'off')+'"></b>').join('');});
 
   // Blurred board behind the hero: a part-solved grid
   const sol=[[5,3,4,6,7,8,9,1,2],[6,7,2,1,9,5,3,4,8],[1,9,8,3,4,2,5,6,7],[8,5,9,7,6,1,4,2,3],[4,2,6,8,5,3,7,9,1],[7,1,3,9,2,4,8,5,6],[9,6,1,5,3,7,2,8,4],[2,8,7,4,1,9,6,3,5],[3,4,5,2,8,6,1,7,9]];

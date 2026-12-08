@@ -125,3 +125,41 @@ body.game{min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-us
 .gsel .dv.v::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:1.5px;margin-top:-.75px;background:var(--tile-edge)}
 .gsel .dv.h::after{content:"";position:absolute;top:12%;bottom:12%;left:50%;width:1.5px;margin-left:-.75px;background:var(--tile-edge)}
 .gsel i{position:absolute;width:var(--cs);height:var(--cs);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:calc(var(--cs)*.5);color:var(--bad)}
+
+/* ---- grid highlight, pencil notes, tools, how to play ---- */
+.gbar .help{width:40px;height:40px;flex:none;border-radius:12px;border:1.5px solid var(--line);background:var(--screen);font:800 1.05rem var(--font);color:var(--ink);cursor:pointer}
+.gbar .help:hover{border-color:var(--tile-edge)}
+.cell{cursor:pointer}
+.cell.same{color:var(--maroon)}
+.cell.same.placed,.cell.same.given{color:var(--maroon)}
+.notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none}
+.notes i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:600;font-size:calc(var(--cs)*.24);line-height:1;color:var(--muted)}
+.notes i.on{color:#fff;background:var(--maroon);border-radius:4px}
+.tools{display:flex;gap:8px}
+.tool{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--screen);font:700 .95rem var(--font);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool span{font-weight:800;color:var(--muted);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.tool[aria-pressed="true"]{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.tool[aria-pressed="true"] span{color:rgba(255,255,255,.85)}
+body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mix(in srgb,var(--maroon) 8%,var(--cell))}
+.how-card{text-align:left;max-height:calc(100dvh - 32px);overflow:auto}
+.how-card h2{text-align:center}
+.how-lead{text-align:center;color:var(--muted);margin:0 0 14px}
+.steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:var(--cell);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.steps li b{display:block;font-size:1rem}
+.steps li div{font-size:.9rem;color:var(--muted);line-height:1.4}
+.steps li div b{color:var(--ink);margin-bottom:2px}
+.ill{display:flex;align-items:center;justify-content:center;gap:6px}
+.ill .tile{display:grid;grid-template-rows:1fr 1fr;width:24px;height:48px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:6px;box-shadow:0 2px 0 var(--tile-edge)}
+.ill .tile.flat{grid-template-rows:none;grid-template-columns:1fr 1fr;width:48px;height:24px}
+.ill .tile i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:.85rem}
+.ill .tile.bad{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 25%,transparent)}
+.ill .tile.bad i{color:var(--bad)}
+.ill .arrow{color:var(--muted);font-weight:800}
+.ill .slots{display:grid;grid-template-rows:1fr 1fr;gap:2px}
+.ill .slots i{width:22px;height:22px;border:1.5px dashed var(--tile-edge);border-radius:4px}
+.ill .mini{display:grid;grid-template-columns:repeat(3,22px);gap:2px}
+.ill .mini b{height:22px;display:flex;align-items:center;justify-content:center;background:var(--cell2);border-radius:4px;font-size:.8rem}
+.ill .mini b.hi{background:color-mix(in srgb,var(--maroon) 18%,var(--cell));color:var(--maroon)}
+@media (max-width:400px){.steps li{grid-template-columns:72px 1fr;gap:10px}}

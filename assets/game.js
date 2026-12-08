@@ -20,6 +20,11 @@ function londonDate(d=new Date()){
 }
 const params=new URLSearchParams(location.search);
 const today = /^\d{4}-\d{2}-\d{2}$/.test(params.get('d')||'') ? params.get('d') : londonDate();
+// ?level=easy|medium|hard|expert plays a freshly generated level instead of the daily
+const LEVELS=['easy','medium','hard','expert'];
+const LEVEL=(params.get('level')||'').toLowerCase();
+const FREE=LEVELS.includes(LEVEL);
+const LEVEL_NAME=FREE?LEVEL[0].toUpperCase()+LEVEL.slice(1):'';
 
 // ---------- state ----------
 let P=null;            // puzzle {solution, initialBoard, dominoes, difficulty}
@@ -29,7 +34,9 @@ let doms=[];           // playable dominoes {id,v1,v2,rot,placed:null|{r,c,rot,o
 let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=false;
 let cells=[], tick=null, lastT=0;
 let sel=0, shownFor=-1;   // the house: which number is picked, and which number the tray rotations were last set for
-const SAVE_KEY='domoku-web-'+today;
+let hl=0;                 // a number tapped on the grid: highlighted everywhere (0 = follow the picked number)
+let pencil=false, notes=null; // pencil mode, and notes[r][c] = bitmask of noted numbers (bit n = number n)
+const SAVE_KEY = FREE ? 'domoku-web-free-'+LEVEL : 'domoku-web-'+today;
 
 function halves(d,rot){ // [first value, second value, dr, dc]
   rot = rot ?? d.rot;
@@ -39,6 +46,14 @@ function halves(d,rot){ // [first value, second value, dr, dc]
 
 // ---------- boot ----------
 async function boot(){
+  if(FREE){
+    const s=store.get(SAVE_KEY);
+    if(s && s.v===1 && s.puzzle && !s.done && !s.failed) P=s.puzzle;   // carry on the unfinished one
+    else { store.set(SAVE_KEY,null); P=window.DomoKuGen.generate(LEVEL); }
+    $('loading').hidden=true;
+    setup();
+    return;
+  }
   try{
     const res=await fetch(PACK_URL(today.slice(0,7)),{cache:'no-cache'});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -61,10 +76,13 @@ function setup(){
   const pat={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8]}[n];
   $('pips').innerHTML=[...Array(9)].map((_,i)=>`<i class="${pat.includes(i)?'':'off'}"></i>`).join('');
   $('pips').setAttribute('aria-label',diff);
-  $('dayNo').textContent = dayNumber ? '#'+dayNumber : today.slice(5);
+  $('dayNo').textContent = FREE ? LEVEL_NAME : (dayNumber ? '#'+dayNumber : today.slice(5));
+  if(FREE){ $('dayLbl').textContent='Level'; $('modeName').textContent=LEVEL_NAME;
+    document.title=`DomoKu ${LEVEL_NAME} — Play a level`; }
 
   board=P.initialBoard.map(r=>r.slice());
   owner=board.map(r=>r.map(()=>-1));
+  notes=board_blank();
   doms=P.dominoes.filter(d=>P.initialBoard[d.originalRow1][d.originalCol1]===0 && P.initialBoard[d.originalRow2][d.originalCol2]===0)
     .map(d=>({id:d.id,v1:d.value1,v2:d.value2,rot:(d.originalRow1===d.originalRow2)?1:0,placed:null}));
   // vary the starting turn a little so the tray isn't a giveaway
@@ -75,9 +93,12 @@ function setup(){
   if(!sel||!countFor(sel)) sel=nextDigit(1);
   renderAll();
   updateStats();
+  bindBoard();
   if(done){ showWin(true); return; }
   startTimer();
+  if(!store.get('domoku-how-seen') || params.get('how')) openHow();
 }
+function board_blank(){ return [...Array(9)].map(()=>new Array(9).fill(0)); }
 
 function buildBoard(){
   boardEl.innerHTML=''; cells=[];
@@ -96,13 +117,15 @@ function renderAll(){ renderBoard(); renderTray(); }
 function renderBoard(){
   boardEl.querySelectorAll('.pd').forEach(e=>e.remove());
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
-    const el=cells[r][c], v=board[r][c], o=owner[r][c];
-    el.textContent=v||'';
+    const el=cells[r][c], v=board[r][c], o=owner[r][c], hn=hl||sel;
+    const nm = !v && notes ? notes[r][c] : 0;
+    if(nm){ let h='<span class="notes">'; for(let n=1;n<=9;n++) h+= (nm>>n)&1 ? `<i${n===hn?' class="on"':''}>${n}</i>` : '<i></i>'; el.innerHTML=h+'</span>'; }
+    else el.textContent=v||'';
     el.classList.toggle('given', v && o===-1);
     const d = o>=0 ? doms.find(x=>x.id===o) : null;
     el.classList.toggle('placed', !!(d && d.placed.ok));
     el.classList.toggle('wrong', !!(d && !d.placed.ok));
-    el.classList.toggle('same', !!sel && v===sel);
+    el.classList.toggle('same', !!hn && v===hn);
   }
   doms.filter(d=>d.placed&&!d.placed.ok).forEach(d=>{
     const [, , dr, dc]=halves(d,d.placed.rot);
@@ -137,11 +160,11 @@ function buildNumbar(){
   const stop=()=>{ scrubbing=false; };
   numbarEl.addEventListener('pointerup',stop); numbarEl.addEventListener('pointercancel',stop);
 }
-function pick(n){ if(n===sel) return; deselect(false); sel=n; renderAll(); save(); }
+function pick(n){ if(n===sel && !hl) return; deselect(false); sel=n; hl=0; renderAll(); save(); }
 function renderNumbar(){
   numbarEl.querySelectorAll('button').forEach(b=>{
     const n=+b.dataset.n, c=countFor(n);
-    b.disabled=!c; b.setAttribute('aria-selected', n===sel?'true':'false');
+    b.disabled=!c && !pencil; b.setAttribute('aria-selected', n===sel?'true':'false');
     b.querySelector('small').textContent = c>1 ? c : '';
     b.setAttribute('aria-label', `${n}: ${c} domino${c===1?'':'es'} left`);
   });
@@ -149,7 +172,7 @@ function renderNumbar(){
 function uprightRot(d,n,flat){ const first = d.v1===n; return flat ? (first?1:3) : (first?0:2); }
 const restRot = d => uprightRot(d, sel, !!d.trayFlat);   // how a domino sits in the house when not picked up
 function renderTray(){
-  if(sel && !countFor(sel)) sel=nextDigit(sel);
+  if(sel && !countFor(sel) && !pencil) sel=nextDigit(sel);
   const list=doms.filter(d=>inHouse(d)&&(d.v1===sel||d.v2===sel))
     .sort((a,b)=>(a.v1===sel?a.v2:a.v1)-(b.v1===sel?b.v2:b.v1));
   // a new number picked: stand every domino up with that number on top (overflow lies flat, number on the left)
@@ -167,7 +190,9 @@ function renderTray(){
     el.addEventListener('pointerdown',e=>startPress(e,d,false));
     (i<per?trayTop:trayOver).appendChild(el);
   });
-  if(!list.length && !done){ trayTop.innerHTML='<div class="empty">Lift the red domino off the grid to try it again.</div>'; }
+  if(!list.length && !done){ trayTop.innerHTML = pencil && sel && !doms.some(d=>!d.placed&&(d.v1===sel||d.v2===sel))
+      ? `<div class="empty">No dominoes with ${sel} left. Tap empty squares to note ${sel}.</div>`
+      : '<div class="empty">Lift the red domino off the grid to try it again.</div>'; }
   renderNumbar();
 }
 function updateStats(){
@@ -455,6 +480,7 @@ function place(d,r,c,silent){
   const ok = P.solution[r][c]===a && P.solution[r2][c2]===b;
   board[r][c]=a; board[r2][c2]=b; owner[r][c]=d.id; owner[r2][c2]=d.id;
   d.placed={r,c,rot:d.rot,ok};
+  if(notes){ notes[r][c]=0; notes[r2][c2]=0; if(ok){ clearPeers(r,c,a); clearPeers(r2,c2,b); } }
   if(silent) return;
   renderAll();
   if(ok){
@@ -488,14 +514,15 @@ function lose(){
   clearGridSel();
   failed=true; stopTimer(); save();
   openSheet({icon:'x',title:'Out of mistakes',text:`That was ${maxMistakes} wrong dominoes. The puzzle resets so you can have another go.`,
-    stats:[['Day',dayNumber?'#'+dayNumber:'–'],['Time',fmt(elapsed)],['Placed',doms.filter(d=>d.placed&&d.placed.ok).length+'/'+doms.length]],
-    actions:[['Try again','primary',reset],['Home','ghost',()=>location.href='/']]});
+    stats:[[FREE?'Level':'Day',FREE?LEVEL_NAME:(dayNumber?'#'+dayNumber:'–')],['Time',fmt(elapsed)],['Placed',doms.filter(d=>d.placed&&d.placed.ok).length+'/'+doms.length]],
+    actions: FREE ? [['Try again','primary',reset],['New puzzle','ghost',newFree]]
+                  : [['Try again','primary',reset],['Home','ghost',()=>location.href='/']]});
 }
 function reset(){
   clearGridSel(); deselect(false);
   closeSheet(); failed=false; mistakes=0; elapsed=0;
   board=P.initialBoard.map(r=>r.slice()); owner=board.map(r=>r.map(()=>-1));
-  doms.forEach(d=>d.placed=null); shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
+  doms.forEach(d=>d.placed=null); notes=board_blank(); hl=0; shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
 }
 
 // ---------- end sheets ----------
@@ -522,7 +549,15 @@ async function share(){
   try{ await navigator.clipboard.writeText(text); toast('Result copied'); }
   catch(e){ toast('Copy failed — select and copy:\n'+text); }
 }
+function newFree(){ store.set(SAVE_KEY,null); location.reload(); }
 function showWin(revisit){
+  if(FREE){
+    if(revisit){ newFree(); return; }
+    openSheet({icon:'check',title:'Solved!',text:`Nice one. Fancy another ${LEVEL_NAME} level?`,
+      stats:[['Level',LEVEL_NAME],['Time',fmt(elapsed)],['Mistakes',String(mistakes)]],
+      actions:[['New puzzle','primary',newFree],['Home','ghost',()=>location.href='/']]});
+    return;
+  }
   openSheet({icon:'check',title: revisit?'Already solved today':'Solved!',
     text: `Next daily in ${nextPuzzleIn()}.`,
     stats:[['Day',dayNumber?'#'+dayNumber:'–'],['Time',fmt(elapsed)],['Mistakes',String(mistakes)]],
@@ -532,11 +567,62 @@ let toastT=null;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2200); }
 function haptic(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
 
+// ---------- tapping the grid: highlight a number, or pencil a note ----------
+function clearPeers(r,c,v){
+  const bit=1<<v, br=r-r%3, bc=c-c%3;
+  for(let i=0;i<9;i++){ notes[r][i]&=~bit; notes[i][c]&=~bit; notes[br+(i/3|0)][bc+i%3]&=~bit; }
+}
+let boardBound=false;
+function bindBoard(){
+  if(boardBound) return; boardBound=true;
+  boardEl.addEventListener('click',e=>{
+    if(done||failed||press) return;
+    if(e.target.closest && e.target.closest('.pd,.gsel')) return;
+    const br=boardEl.getBoundingClientRect(), cell=br.width/9;
+    const c=Math.floor((e.clientX-br.left)/cell), r=Math.floor((e.clientY-br.top)/cell);
+    if(r<0||c<0||r>8||c>8) return;
+    const v=board[r][c];
+    if(v){
+      // tap a number on the grid: highlight every copy of it (tap again to clear)
+      if(hl===v){ hl=0; }
+      else { if(countFor(v) && v!==sel){ deselect(false); sel=v; } hl=v; }
+      renderAll(); haptic(4); save(); return;
+    }
+    if(pencil && sel){ notes[r][c]^=(1<<sel); hl=0; renderBoard(); haptic(4); save(); return; }
+    if(hl){ hl=0; renderBoard(); }
+  });
+  const pb=$('pencilBtn');
+  pb.addEventListener('click',()=>setPencil(!pencil));
+  $('howBtn').addEventListener('click',openHow);
+  $('howBtn2').addEventListener('click',openHow);
+  $('howClose').addEventListener('click',closeHow);
+  $('how').addEventListener('click',e=>{ if(e.target===$('how')) closeHow(); });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !$('how').hidden) closeHow();
+    if(e.target && /input|textarea/i.test(e.target.tagName)) return;
+    if(/^[1-9]$/.test(e.key) && !done && !failed){ const n=+e.key; if(countFor(n)||pencil) pick(n); }
+    if((e.key==='p'||e.key==='P') && !done && !failed) setPencil(!pencil);
+  });
+}
+function setPencil(on){
+  pencil=on;
+  const pb=$('pencilBtn'); pb.setAttribute('aria-pressed',on?'true':'false'); pb.querySelector('span').textContent=on?'On':'Off';
+  document.body.classList.toggle('pencil',on);
+  $('hint').textContent = on ? 'Pencil is on: pick a number, then tap empty squares to note it. Tap again to remove.'
+                             : 'Pick a number, then drag a domino onto two empty squares. Tap a domino to turn it.';
+  if(!on && sel && !countFor(sel)) sel=nextDigit(sel);
+  renderAll();
+}
+// ---------- how to play ----------
+let howWasRunning=false;
+function openHow(){ howWasRunning=running; stopTimer(); $('how').hidden=false; }
+function closeHow(){ $('how').hidden=true; store.set('domoku-how-seen',1); if(howWasRunning && P && !done && !failed) startTimer(); }
+
 // ---------- save / restore ----------
 function save(){
   if(!P) return;
   store.set(SAVE_KEY,{v:1,mistakes,elapsed:Math.floor(elapsed),done,failed,
-    sel,
+    sel, puzzle: FREE?P:undefined, notes: notes?notes.flat():undefined,
     placed:doms.filter(d=>d.placed).map(d=>({id:d.id,r:d.placed.r,c:d.placed.c,rot:d.placed.rot}))});
 }
 function restore(){
@@ -544,6 +630,7 @@ function restore(){
   if(s.failed){ return; } // a lost game starts fresh
   mistakes=s.mistakes|0; elapsed=s.elapsed|0; done=!!s.done;
   if(s.sel) sel=s.sel;
+  if(Array.isArray(s.notes) && s.notes.length===81) notes=[...Array(9)].map((_,r)=>s.notes.slice(r*9,r*9+9));
   (s.placed||[]).forEach(p=>{ const d=doms.find(x=>x.id===p.id); if(!d) return; d.rot=p.rot; if(valid(p.r,p.c,d)) place(d,p.r,p.c,true); });
 }
 

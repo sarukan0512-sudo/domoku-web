@@ -19,11 +19,11 @@
 <div class="app">
   <header class="gbar">
     <a class="back" href="/" aria-label="Back to DomoKu home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div class="gtitle"><a class="wordmark" href="/">Do<span class="mo">mo</span>Ku</a><span class="daily">Daily</span><span class="pips" id="pips" aria-label="difficulty"></span></div>
-    <span class="spacer"></span>
+    <div class="gtitle"><a class="wordmark" href="/">Do<span class="mo">mo</span>Ku</a><span class="daily" id="modeName">Daily</span><span class="pips" id="pips" aria-label="difficulty"></span></div>
+    <button class="help" id="howBtn" type="button" aria-label="How to play">?</button>
   </header>
   <div class="stats">
-    <div><small>Day</small><b id="dayNo">–</b></div>
+    <div><small id="dayLbl">Day</small><b id="dayNo">–</b></div>
     <div><small>Mistakes</small><b id="mistakes">0/3</b></div>
     <div><small>Time</small><b id="timer">0:00</b></div>
   </div>
@@ -36,6 +36,10 @@
         <div class="loading" id="loading">Loading today's puzzle…</div>
       </div>
       <div class="numbar" id="numbar" role="tablist" aria-label="Pick a number"></div>
+      <div class="tools">
+        <button type="button" class="tool" id="pencilBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg>Pencil <span>Off</span></button>
+        <button type="button" class="tool" id="howBtn2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>How to play</button>
+      </div>
       <p class="hint" id="hint">Pick a number, then drag a domino onto two empty squares. Tap a domino to turn it.</p>
     </div>
   </div>
@@ -57,7 +61,23 @@
     </div>
   </div>
 </div>
+<div class="sheet how" id="how" hidden>
+  <div class="sheet-card how-card" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+    <h2 id="howTitle">How to play</h2>
+    <p class="how-lead">It's Sudoku, but the numbers come joined as dominoes.</p>
+    <ol class="steps">
+      <li><span class="ill"><span class="mini"><b>1</b><b>2</b><b>3</b></span></span><div><b>The goal</b>Fill the grid so every row, column and 3×3 box has 1 to 9 exactly once.</div></li>
+      <li><span class="ill"><span class="tile"><i>4</i><i>7</i></span></span><div><b>Pick a number</b>Tap a number in the bar. Every domino carrying it stands up with that number on top.</div></li>
+      <li><span class="ill"><span class="tile"><i>3</i><i>8</i></span><span class="arrow">→</span><span class="slots"><i></i><i></i></span></span><div><b>Place a domino</b>Drag it onto two empty squares side by side. Both numbers have to be right.</div></li>
+      <li><span class="ill"><span class="tile"><i>5</i><i>2</i></span><span class="arrow">↻</span><span class="tile flat"><i>5</i><i>2</i></span></span><div><b>Turn it first</b>Tap a domino to rotate it. Upright it fills a column, flat it fills a row.</div></li>
+      <li><span class="ill"><span class="tile bad"><i>6</i><i>1</i></span></span><div><b>Mistakes</b>A wrong domino turns red and costs a mistake. Tap it to turn it, or drag it off and try again. Three mistakes and the level resets (Easy has no limit).</div></li>
+      <li><span class="ill"><span class="mini"><b class="hi">6</b><b></b><b class="hi">6</b></span></span><div><b>Helpers</b>Tap a number on the grid to highlight every copy of it. Turn on Pencil to jot small notes in empty squares.</div></li>
+    </ol>
+    <div class="sheet-actions"><button class="btn btn-primary" id="howClose" type="button">Let's play</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
+<script src="/assets/generator.js"></script>
 <script src="/assets/game.js"></script>
 </body>
 </html>
