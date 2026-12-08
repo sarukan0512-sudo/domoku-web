@@ -498,16 +498,20 @@ function seat(d,r,c){
 }
 
 // ---------- rules ----------
-// Same rule as the app (GameManager.IsDominoCorrectlyPlaced): the numbers must match the
-// solution AND the two squares must be one of the puzzle's original domino gaps. Matching
-// numbers across two different gaps leaves pieces that can never fit, so it counts as wrong.
-function isGap(r,c,r2,c2){
-  return P.dominoes.some(o=>(o.originalRow1===r&&o.originalCol1===c&&o.originalRow2===r2&&o.originalCol2===c2) ||
-                            (o.originalRow1===r2&&o.originalCol1===c2&&o.originalRow2===r&&o.originalCol2===c));
+// A domino counts as right when its numbers match the answer AND the pieces still in play can
+// fill every other empty square. So both ways round in a hell square/rectangle are right, but a
+// domino straddling two holes (leaving gaps no piece fits) is wrong. Same rule as the app.
+function stillFits(d,r,c,r2,c2){
+  const filled=P.initialBoard.map((row,y)=>row.map((v,x)=>{
+    if(v) return 1; const o=owner[y][x]; if(o<0) return 0;
+    const od=doms.find(q=>q.id===o); return od&&od.placed&&od.placed.ok ? 1 : 0; }));
+  filled[r][c]=1; filled[r2][c2]=1;
+  const rest=doms.filter(q=>q!==d && !(q.placed&&q.placed.ok)).map(q=>({value1:q.v1,value2:q.v2}));
+  return window.DomoKuGen.countTilings(filled,P.solution,rest,1)>=1;
 }
 function place(d,r,c,silent){
   const [a,b,dr,dc]=halves(d), r2=r+dr, c2=c+dc;
-  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b && (devLenient || isGap(r,c,r2,c2));
+  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b && (devLenient || stillFits(d,r,c,r2,c2));
   board[r][c]=a; board[r2][c2]=b; owner[r][c]=d.id; owner[r2][c2]=d.id;
   d.placed={r,c,rot:d.rot,ok};
   if(notes){ notes[r][c]=0; notes[r2][c2]=0; if(ok){ clearPeers(r,c,a); clearPeers(r2,c2,b); } }
@@ -604,11 +608,12 @@ function setupDev(){
   const box=document.createElement('div'); box.className='devbar';
   box.innerHTML=`<b>DEV · ${LEVEL_NAME}</b><span>The same pieces fit this area ${P.tilings} ways.</span>
     <label><input type="checkbox" id="devLenient"> Numbers-only check (accept any spot where the numbers match)</label>
-    <small>Off = the app's rule: only the original gaps count. Mistakes are unlimited here.</small>
+    <small>Off = the game's rule: right if the numbers match and the other pieces can still fill the board, so either way round counts. Mistakes are unlimited here.</small>
     <button type="button" class="tool" id="devNew">New test board</button>`;
   document.querySelector('.stats').after(box);
   $('devLenient').addEventListener('change',e=>{ devLenient=e.target.checked; reset(); });
   $('devNew').addEventListener('click',()=>location.reload());
+  window.__devGame={get doms(){return doms}, get P(){return P}, place, valid, renderAll};
 }
 
 // ---------- tapping the grid: highlight a number, or pencil a note ----------
