@@ -23,11 +23,8 @@ const today = /^\d{4}-\d{2}-\d{2}$/.test(params.get('d')||'') ? params.get('d') 
 // ?level=easy|medium|hard|expert plays a freshly generated level instead of the daily
 const LEVELS=['easy','medium','hard','expert'];
 const LEVEL=(params.get('level')||'').toLowerCase();
-// ?level=dev-square: test board with a deliberate hell square
-const DEV = LEVEL==='dev-square' ? 'square' : '';
-const FREE=LEVELS.includes(LEVEL) || !!DEV;
-const LEVEL_NAME=DEV ? (DEV==='square'?'Hell square':'Hell rectangle') : FREE?LEVEL[0].toUpperCase()+LEVEL.slice(1):'';
-let devLenient=false;   // dev boards: accept any spot whose numbers match (instead of the app's rule)
+const FREE=LEVELS.includes(LEVEL);
+const LEVEL_NAME=FREE?LEVEL[0].toUpperCase()+LEVEL.slice(1):'';
 
 // ---------- state ----------
 let P=null;            // puzzle {solution, initialBoard, dominoes, difficulty}
@@ -49,10 +46,6 @@ function halves(d,rot){ // [first value, second value, dr, dc]
 
 // ---------- boot ----------
 async function boot(){
-  if(DEV){
-    P=window.DomoKuGen.devPuzzle(DEV); store.set(SAVE_KEY,null);
-    $('loading').hidden=true; setup(); setupDev(); return;
-  }
   if(FREE){
     const s=store.get(SAVE_KEY);
     if(s && s.v===1 && s.puzzle && !s.done && !s.failed) P=s.puzzle;   // carry on the unfinished one
@@ -510,7 +503,7 @@ function isGap(r,c,r2,c2){
 function inHellSquare(r,c,r2,c2){ return hellSquares.some(h=>h.alt.some(g=>samePair(g,r,c,r2,c2))); }
 function place(d,r,c,silent){
   const [a,b,dr,dc]=halves(d), r2=r+dr, c2=c+dc;
-  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b && (devLenient || isGap(r,c,r2,c2) || inHellSquare(r,c,r2,c2));
+  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b && (isGap(r,c,r2,c2) || inHellSquare(r,c,r2,c2));
   board[r][c]=a; board[r2][c2]=b; owner[r][c]=d.id; owner[r2][c2]=d.id;
   d.placed={r,c,rot:d.rot,ok};
   if(notes){ notes[r][c]=0; notes[r2][c2]=0; if(ok){ clearPeers(r,c,a); clearPeers(r2,c2,b); } }
@@ -601,19 +594,6 @@ function showWin(revisit){
 let toastT=null;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2200); }
 function haptic(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
-
-// ---------- dev boards ----------
-function setupDev(){
-  const box=document.createElement('div'); box.className='devbar';
-  box.innerHTML=`<b>DEV · ${LEVEL_NAME}</b><span>Hell squares found: <b>${hellSquares.length}</b>${hellSquares.map(h=>` · rows ${h.r+1}–${h.r+2}, columns ${h.c+1}–${h.c+2}`).join('')}. Inside one, both ways round count.</span>
-    <label><input type="checkbox" id="devLenient"> Numbers-only check (accept any spot where the numbers match)</label>
-    <small>Off = the game's rule: a domino counts in its own hole, or either way round inside a hell square. Mistakes are unlimited here.</small>
-    <button type="button" class="tool" id="devNew">New test board</button>`;
-  document.querySelector('.stats').after(box);
-  $('devLenient').addEventListener('change',e=>{ devLenient=e.target.checked; reset(); });
-  $('devNew').addEventListener('click',()=>location.reload());
-  window.__devGame={get doms(){return doms}, get P(){return P}, place, valid, renderAll};
-}
 
 // ---------- tapping the grid: highlight a number, or pencil a note ----------
 function clearPeers(r,c,v){
