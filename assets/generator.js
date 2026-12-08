@@ -203,5 +203,32 @@ function devPuzzle(kind){
   }
 }
 
-root.DomoKuGen={generate, countSolutions, countTilings, devPuzzle, SETTINGS};
+// ---- hell squares ----
+// A hell square is a 2x2 block of empty cells that is filled by exactly TWO dominoes lying
+// fully inside it (two flat ones on top of each other, or two upright ones side by side).
+// It only matters when the same two pieces also fit the other way round, i.e. turning the
+// pair 90 degrees gives the same two dominoes (2 3 / 3 2 is the classic one). A block that
+// three or four dominoes poke into is not a hell square. Other copies of the same domino
+// elsewhere on the board don't change anything: these two pieces cover the square either way.
+// Returns [{r,c, gaps:[[r1,c1,r2,c2],..] (the intended pair), alt:[[...],[...]] (the other way)}]
+function findHellSquares(P){
+  const owner=[...Array(9)].map(()=>Array(9).fill(-1));
+  P.dominoes.forEach((d,i)=>{ owner[d.originalRow1][d.originalCol1]=i; owner[d.originalRow2][d.originalCol2]=i; });
+  const S=P.solution, key=(a,b)=>a<b?a*10+b:b*10+a, out=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const tl=owner[r][c], tr=owner[r][c+1], bl=owner[r+1][c], br=owner[r+1][c+1];
+    if(tl<0||tr<0||bl<0||br<0) continue;                       // a given number sits in it
+    const flat = tl===tr && bl===br && tl!==bl;                // two flat dominoes
+    const upright = tl===bl && tr===br && tl!==tr;             // two upright dominoes
+    if(!flat && !upright) continue;                            // 3+ dominoes, or one pokes out
+    const gaps = flat ? [[r,c,r,c+1],[r+1,c,r+1,c+1]] : [[r,c,r+1,c],[r,c+1,r+1,c+1]];
+    const alt  = flat ? [[r,c,r+1,c],[r,c+1,r+1,c+1]] : [[r,c,r,c+1],[r+1,c,r+1,c+1]];
+    const pk = g=>key(S[g[0]][g[1]],S[g[2]][g[3]]);
+    const now=gaps.map(pk).sort().join(), other=alt.map(pk).sort().join();
+    if(now===other) out.push({r,c,gaps,alt});                  // same two pieces either way
+  }
+  return out;
+}
+
+root.DomoKuGen={generate, countSolutions, countTilings, devPuzzle, findHellSquares, SETTINGS};
 })(typeof window!=='undefined'?window:globalThis);

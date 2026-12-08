@@ -92,6 +92,7 @@ function setup(){
   notes=board_blank();
   doms=P.dominoes.filter(d=>P.initialBoard[d.originalRow1][d.originalCol1]===0 && P.initialBoard[d.originalRow2][d.originalCol2]===0)
     .map(d=>({id:d.id,v1:d.value1,v2:d.value2,rot:(d.originalRow1===d.originalRow2)?1:0,placed:null}));
+  hellSquares=window.DomoKuGen.findHellSquares(P);
   // vary the starting turn a little so the tray isn't a giveaway
 
   buildBoard();
@@ -498,20 +499,18 @@ function seat(d,r,c){
 }
 
 // ---------- rules ----------
-// A domino counts as right when its numbers match the answer AND the pieces still in play can
-// fill every other empty square. So both ways round in a hell square/rectangle are right, but a
-// domino straddling two holes (leaving gaps no piece fits) is wrong. Same rule as the app.
-function stillFits(d,r,c,r2,c2){
-  const filled=P.initialBoard.map((row,y)=>row.map((v,x)=>{
-    if(v) return 1; const o=owner[y][x]; if(o<0) return 0;
-    const od=doms.find(q=>q.id===o); return od&&od.placed&&od.placed.ok ? 1 : 0; }));
-  filled[r][c]=1; filled[r2][c2]=1;
-  const rest=doms.filter(q=>q!==d && !(q.placed&&q.placed.ok)).map(q=>({value1:q.v1,value2:q.v2}));
-  return window.DomoKuGen.countTilings(filled,P.solution,rest,1)>=1;
+// A domino counts as right when its numbers match the answer AND it sits in one of the
+// puzzle's domino holes -- or, inside a hell square, in the other-way-round layout of that
+// square (the same two pieces fit both ways, so both count). Same rule as the app.
+let hellSquares=[];
+const samePair=(g,r,c,r2,c2)=>(g[0]===r&&g[1]===c&&g[2]===r2&&g[3]===c2)||(g[0]===r2&&g[1]===c2&&g[2]===r&&g[3]===c);
+function isGap(r,c,r2,c2){
+  return P.dominoes.some(o=>samePair([o.originalRow1,o.originalCol1,o.originalRow2,o.originalCol2],r,c,r2,c2));
 }
+function inHellSquare(r,c,r2,c2){ return hellSquares.some(h=>h.alt.some(g=>samePair(g,r,c,r2,c2))); }
 function place(d,r,c,silent){
   const [a,b,dr,dc]=halves(d), r2=r+dr, c2=c+dc;
-  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b && (devLenient || stillFits(d,r,c,r2,c2));
+  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b && (devLenient || isGap(r,c,r2,c2) || inHellSquare(r,c,r2,c2));
   board[r][c]=a; board[r2][c2]=b; owner[r][c]=d.id; owner[r2][c2]=d.id;
   d.placed={r,c,rot:d.rot,ok};
   if(notes){ notes[r][c]=0; notes[r2][c2]=0; if(ok){ clearPeers(r,c,a); clearPeers(r2,c2,b); } }
@@ -606,9 +605,9 @@ function haptic(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){}
 // ---------- dev boards ----------
 function setupDev(){
   const box=document.createElement('div'); box.className='devbar';
-  box.innerHTML=`<b>DEV · ${LEVEL_NAME}</b><span>The same pieces fit this area ${P.tilings} ways.</span>
+  box.innerHTML=`<b>DEV · ${LEVEL_NAME}</b><span>Hell squares found: <b>${hellSquares.length}</b>${hellSquares.map(h=>` · rows ${h.r+1}–${h.r+2}, columns ${h.c+1}–${h.c+2}`).join('')}. Inside one, both ways round count.</span>
     <label><input type="checkbox" id="devLenient"> Numbers-only check (accept any spot where the numbers match)</label>
-    <small>Off = the game's rule: right if the numbers match and the other pieces can still fill the board, so either way round counts. Mistakes are unlimited here.</small>
+    <small>Off = the game's rule: a domino counts in its own hole, or either way round inside a hell square. Mistakes are unlimited here.</small>
     <button type="button" class="tool" id="devNew">New test board</button>`;
   document.querySelector('.stats').after(box);
   $('devLenient').addEventListener('change',e=>{ devLenient=e.target.checked; reset(); });
