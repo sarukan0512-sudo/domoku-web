@@ -14,10 +14,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='2' width='36' height='60' rx='8' fill='%237b2022'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='17' r='4.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='41' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='53' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=8">
+<link rel="stylesheet" href="/assets/site.css?v=9">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"What is DomoKu?","acceptedAnswer":{"@type":"Answer","text":"DomoKu is a Sudoku variant played with dominoes. The numbers come joined in pairs, and each domino must be placed on two neighbouring squares so that every row, column and 3x3 box has 1 to 9 exactly once."}},
-{"@type":"Question","name":"How do you play DomoKu?","acceptedAnswer":{"@type":"Answer","text":"Pick a number, drag a domino onto two empty squares side by side, and tap a domino to turn it before placing. Both numbers on the domino must be correct. Three mistakes and the level resets, except on Easy."}},
+{"@type":"Question","name":"How do you play DomoKu?","acceptedAnswer":{"@type":"Answer","text":"Drag a domino onto two empty squares side by side to place it, and tap a domino to turn it a quarter turn (upright fills a column, flat fills a row). Both numbers must be right for it to lock in; a wrong one turns red and counts as a mistake. Every row, column and 3x3 box must hold 1 to 9 once."}},
 {"@type":"Question","name":"Is DomoKu free?","acceptedAnswer":{"@type":"Answer","text":"Yes. There is a free daily level and free Easy, Medium, Hard and Expert levels on domoku.app, and the iPhone and Android apps are free to download."}},
 {"@type":"Question","name":"Who made DomoKu?","acceptedAnswer":{"@type":"Answer","text":"DomoKu is made by Sarukan, a solo developer in the UK, under the name Klipso."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"DomoKu: Domino Sudoku Puzzle","operatingSystem":"iOS, Android","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"publisher":{"@type":"Organization","name":"Klipso"}}</script>
@@ -165,6 +165,14 @@ h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;ma
 .howsteps h3{margin:12px 0 6px;font-size:1.05rem}
 .howsteps h3::before{content:counter(st) ". ";color:var(--maroon)}
 .howsteps p{margin:0;color:var(--muted);font-size:.92rem}
+.howsteps.two{grid-template-columns:repeat(2,1fr);gap:20px}
+.howsteps.two li{padding:22px 22px 20px}
+.howsteps.two h3{font-size:1.2rem}
+.howsteps.two p{font-size:1rem;color:var(--ink)}
+.howsteps.two ul li{background:none;border:0;border-radius:0;padding:0;counter-increment:none;list-style:disc}
+.howsteps.two ul{margin:12px 0 0;padding-left:1.1em;display:grid;gap:8px;color:var(--muted);font-size:.94rem}
+.howsteps.two ul strong{color:var(--ink)}
+@media (max-width:720px){.howsteps.two{grid-template-columns:1fr}}
 .ill{height:64px;display:flex;align-items:center;justify-content:center;gap:8px}
 .ill .tl{display:grid;grid-template-rows:1fr 1fr;width:28px;height:56px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:7px;box-shadow:0 3px 0 var(--tile-edge)}
 .ill .tl.flat{grid-template-rows:none;grid-template-columns:1fr 1fr;width:56px;height:28px}
@@ -296,14 +304,24 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
 <!-- ───────── How to play ───────── -->
 <section id="how"><div class="wrap">
   <p class="kicker reveal">How to play</p>
-  <h2 class="reveal">Learn it in a minute.</h2>
-  <p class="lead reveal">If you know Sudoku, you already know most of DomoKu. The one difference: the numbers come <strong>joined in pairs</strong>, as dominoes.</p>
-  <ol class="howsteps">
-    <li class="reveal"><span class="ill"><span class="mini"><b>1</b><b>2</b><b>3</b></span></span><h3>The goal</h3><p>Fill the grid so every row, column and 3×3 box has 1 to 9 exactly once.</p></li>
-    <li class="reveal"><span class="ill"><span class="tl"><i>4</i><i>7</i></span></span><h3>Pick a number</h3><p>Tap a number in the bar. Every domino carrying it stands up in the house with that number on top.</p></li>
-    <li class="reveal"><span class="ill"><span class="tl"><i>3</i><i>8</i></span><span class="arw">→</span><span class="slots"><i></i><i></i></span></span><h3>Place a domino</h3><p>Drag it onto two empty squares side by side. Both numbers have to be right.</p></li>
-    <li class="reveal"><span class="ill"><span class="tl"><i>5</i><i>2</i></span><span class="arw">↻</span><span class="tl flat"><i>5</i><i>2</i></span></span><h3>Turn it first</h3><p>Tap a domino to rotate it. Upright it fills a column, flat it fills a row.</p></li>
-    <li class="reveal"><span class="ill"><span class="tl bad"><i>6</i><i>1</i></span></span><h3>Mistakes</h3><p>A wrong domino turns red and costs a mistake. Three mistakes and the level resets. Easy has no limit.</p></li>
+  <h2 class="reveal">Two moves: drag and tap.</h2>
+  <p class="lead reveal">The rules are Sudoku's: every row, column and 3×3 box holds 1 to 9 exactly once. The difference is that the numbers come <strong>joined in pairs</strong>, as dominoes, and you solve the whole grid with just two gestures.</p>
+  <ol class="howsteps two">
+    <li class="reveal"><span class="ill"><span class="tl"><i>3</i><i>8</i></span><span class="arw">→</span><span class="slots"><i></i><i></i></span></span><h3>Drag to place</h3>
+      <p>Press a domino in the house and drag it over the grid. An outline shows the two empty squares it will land on.</p>
+      <ul>
+        <li>You don't need to be exact. Touch a free pair even slightly and it snaps there; if it's over two pairs, the one it covers most wins.</li>
+        <li>Let go to drop it. If <strong>both</strong> numbers are right, it locks into the grid for good.</li>
+        <li>If either number is wrong, it stays on the grid in red and adds one to your mistakes. Drag it back off, or turn it, and try again.</li>
+      </ul></li>
+    <li class="reveal"><span class="ill"><span class="tl"><i>5</i><i>2</i></span><span class="arw">↻</span><span class="tl flat"><i>5</i><i>2</i></span></span><h3>Tap to rotate</h3>
+      <p>Tap a domino to give it a quarter turn clockwise. Keep tapping to keep turning.</p>
+      <ul>
+        <li>Upright, it covers two squares in a <strong>column</strong>. Flat, it covers two in a <strong>row</strong>.</li>
+        <li>Four taps go all the way round, so you choose which number sits on top, or on the left.</li>
+        <li>Turn it, then drag it: it keeps the way it's facing. Tap anywhere else first and a tile in the house settles back to how it was.</li>
+        <li>A red domino on the grid turns too, around its lower number. Tap elsewhere to set it down; if the new spot is taken, it swings back.</li>
+      </ul></li>
   </ol>
   <div class="housebox">
     <div>
@@ -347,7 +365,7 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
     <div class="ask reveal"><span class="n">01</span><h3>Two deductions every move</h3><p>Every domino is checked in two places, so you're always weighing a pair of deductions instead of one. It stretches working memory more than classic Sudoku.</p></div>
     <div class="ask reveal"><span class="n">02</span><h3>Plan ahead</h3><p>You have exactly the tiles the grid needs. Use one carelessly and the last few won't fit, so you learn to think several moves ahead.</p></div>
     <div class="ask reveal"><span class="n">03</span><h3>A healthy daily habit</h3><p>One daily level for everyone, new every midnight. Five to fifteen minutes is enough, and a streak keeps you coming back.</p></div>
-    <div class="ask reveal"><span class="n">04</span><h3>Grows with you</h3><p>Start on Easy with no mistake limit, then work up through Medium and Hard to Expert as the patterns click.</p></div>
+    <div class="ask reveal"><span class="n">04</span><h3>Grows with you</h3><p>Start on Easy, then work up through Medium and Hard to Expert as the patterns click.</p></div>
     <div class="ask reveal"><span class="n">05</span><h3>Always fair</h3><p>Every puzzle is checked by a solver to have exactly one answer. No guessing needed, just logic.</p></div>
     <div class="ask reveal"><span class="n">06</span><h3>Free, anywhere</h3><p>Play in your browser right here, or on iPhone and Android with leagues, themes and your streak in your pocket.</p></div>
   </div>
