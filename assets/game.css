@@ -178,3 +178,14 @@ body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mi
 @media (max-width:400px){.mini-stores a{width:24px;height:24px}.mini-stores svg{width:13px;height:13px}.gtitle{gap:6px}}
 .tool{white-space:nowrap;padding:0 8px}
 @media (min-width:860px) and (min-aspect-ratio:1/1){.tool{font-size:.88rem;gap:6px}}
+/* title block: name + difficulty on top, "free on iOS & Android" underneath */
+.gbar{height:auto;min-height:48px}
+.gtitle{flex-direction:column;align-items:center;gap:4px}
+.gtop{display:flex;align-items:baseline;justify-content:center;gap:8px;line-height:1}
+.gtop .pips{align-self:center}
+.mini-stores{margin:0;align-items:center;gap:5px}
+.mini-stores a{width:22px;height:22px;border-radius:6px}
+.mini-stores svg{width:12px;height:12px}
+.mini-stores em{font-style:normal;font-weight:700;font-size:.74rem;color:var(--muted);letter-spacing:.01em;margin-left:2px}
+/* the picked number's pencil notes: red and underlined so they stand out */
+.notes i.on{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
