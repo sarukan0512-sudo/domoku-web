@@ -189,3 +189,7 @@ body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mi
 .mini-stores em{font-style:normal;font-weight:700;font-size:.74rem;color:var(--muted);letter-spacing:.01em;margin-left:2px}
 /* the picked number's pencil notes: red and underlined so they stand out */
 .notes i.on{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
+/* the picked number's pencil notes: red inside a faint circle (replaces the underline) */
+.notes i.on{text-decoration:none;position:relative}
+.notes i.on::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--cs)*.27);height:calc(var(--cs)*.27);transform:translate(-50%,-50%);border-radius:50%;background:color-mix(in srgb,var(--maroon) 14%,transparent);z-index:-1}
+.notes{z-index:0}
