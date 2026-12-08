@@ -23,8 +23,11 @@ const today = /^\d{4}-\d{2}-\d{2}$/.test(params.get('d')||'') ? params.get('d') 
 // ?level=easy|medium|hard|expert plays a freshly generated level instead of the daily
 const LEVELS=['easy','medium','hard','expert'];
 const LEVEL=(params.get('level')||'').toLowerCase();
-const FREE=LEVELS.includes(LEVEL);
-const LEVEL_NAME=FREE?LEVEL[0].toUpperCase()+LEVEL.slice(1):'';
+// ?level=dev-square / dev-rect: test boards with a deliberate hell square / hell rectangle
+const DEV = LEVEL==='dev-square' ? 'square' : LEVEL==='dev-rect' ? 'rect' : '';
+const FREE=LEVELS.includes(LEVEL) || !!DEV;
+const LEVEL_NAME=DEV ? (DEV==='square'?'Hell square':'Hell rectangle') : FREE?LEVEL[0].toUpperCase()+LEVEL.slice(1):'';
+let devLenient=false;   // dev boards: accept any spot whose numbers match (instead of the app's rule)
 
 // ---------- state ----------
 let P=null;            // puzzle {solution, initialBoard, dominoes, difficulty}
@@ -46,6 +49,10 @@ function halves(d,rot){ // [first value, second value, dr, dc]
 
 // ---------- boot ----------
 async function boot(){
+  if(DEV){
+    P=window.DomoKuGen.devPuzzle(DEV); store.set(SAVE_KEY,null);
+    $('loading').hidden=true; setup(); setupDev(); return;
+  }
   if(FREE){
     const s=store.get(SAVE_KEY);
     if(s && s.v===1 && s.puzzle && !s.done && !s.failed) P=s.puzzle;   // carry on the unfinished one
@@ -206,8 +213,8 @@ function renderTray(){
     el.addEventListener('pointerdown',e=>startPress(e,d,false));
     (i<per?trayTop:trayOver).appendChild(el);
   });
-  if(!list.length && !done){ trayTop.innerHTML = pencil && sel && !doms.some(d=>!d.placed&&(d.v1===sel||d.v2===sel))
-      ? `<div class="empty">No dominoes with ${sel} left. Tap empty squares to note ${sel}.</div>`
+  if(!list.length && !done){ trayTop.innerHTML = sel && doms.filter(d=>d.v1===sel||d.v2===sel).every(d=>d.placed&&d.placed.ok)
+      ? `<div class="empty done">✓ ${sel} completed</div>`
       : '<div class="empty">Lift the red domino off the grid to try it again.</div>'; }
   renderNumbar();
 }
@@ -358,7 +365,7 @@ function deselect(animate){
   const m=((selAngle%360)+360)%360, back = m<=180 ? -m : 360-m;  // shortest way home
   applyTurn(el,selAngle+back,false,true);
   setTimeout(()=>{ if(el.isConnected&&el!==selEl){ applyTurn(el,0,false,false);
-    if(el.animate) el.animate([{translate:'0 0'},{translate:'-5px 0'},{translate:'4px 0'},{translate:'0 0'}],{duration:350,easing:'ease-out'}); } },290);
+ } },290);
 }
 // phone <-> desktop (rotating a tablet, resizing a window): re-lay the house
 (WIDE.addEventListener?WIDE.addEventListener('change',()=>{ deselect(false); if(P) renderTray(); }):0);
@@ -491,9 +498,16 @@ function seat(d,r,c){
 }
 
 // ---------- rules ----------
+// Same rule as the app (GameManager.IsDominoCorrectlyPlaced): the numbers must match the
+// solution AND the two squares must be one of the puzzle's original domino gaps. Matching
+// numbers across two different gaps leaves pieces that can never fit, so it counts as wrong.
+function isGap(r,c,r2,c2){
+  return P.dominoes.some(o=>(o.originalRow1===r&&o.originalCol1===c&&o.originalRow2===r2&&o.originalCol2===c2) ||
+                            (o.originalRow1===r2&&o.originalCol1===c2&&o.originalRow2===r&&o.originalCol2===c));
+}
 function place(d,r,c,silent){
   const [a,b,dr,dc]=halves(d), r2=r+dr, c2=c+dc;
-  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b;
+  const ok = P.solution[r][c]===a && P.solution[r2][c2]===b && (devLenient || isGap(r,c,r2,c2));
   board[r][c]=a; board[r2][c2]=b; owner[r][c]=d.id; owner[r2][c2]=d.id;
   d.placed={r,c,rot:d.rot,ok};
   if(notes){ notes[r][c]=0; notes[r2][c2]=0; if(ok){ clearPeers(r,c,a); clearPeers(r2,c2,b); } }
@@ -584,6 +598,18 @@ function showWin(revisit){
 let toastT=null;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2200); }
 function haptic(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+
+// ---------- dev boards ----------
+function setupDev(){
+  const box=document.createElement('div'); box.className='devbar';
+  box.innerHTML=`<b>DEV · ${LEVEL_NAME}</b><span>The same pieces fit this area ${P.tilings} ways.</span>
+    <label><input type="checkbox" id="devLenient"> Numbers-only check (accept any spot where the numbers match)</label>
+    <small>Off = the app's rule: only the original gaps count. Mistakes are unlimited here.</small>
+    <button type="button" class="tool" id="devNew">New test board</button>`;
+  document.querySelector('.stats').after(box);
+  $('devLenient').addEventListener('change',e=>{ devLenient=e.target.checked; reset(); });
+  $('devNew').addEventListener('click',()=>location.reload());
+}
 
 // ---------- tapping the grid: highlight a number, or pencil a note ----------
 function clearPeers(r,c,v){

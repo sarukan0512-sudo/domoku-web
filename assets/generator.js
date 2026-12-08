@@ -98,6 +98,32 @@ function hasHellSquare(sol, doms){
   return false;
 }
 
+// The numbers are unique (classic uniqueness above), but the dominoes could still tile the
+// empty squares more than one way with the same set of pieces (a "hell square" or a longer
+// "hell rectangle"). The game only accepts the original gaps, so any second tiling would
+// punish a correct-looking move. Counts tilings of the empty squares by the given pieces.
+function countTilings(initial, sol, doms, limit){
+  const need=new Map(), key=(a,b)=>a<b?a*10+b:b*10+a;
+  doms.forEach(d=>need.set(key(d.value1,d.value2),(need.get(key(d.value1,d.value2))||0)+1));
+  const used=initial.map(r=>r.map(v=>!!v));
+  let count=0;
+  (function go(){
+    if(count>=limit) return;
+    let r=-1,c=-1;
+    outer: for(let y=0;y<9;y++)for(let x=0;x<9;x++) if(!used[y][x]){ r=y;c=x; break outer; }
+    if(r<0){ count++; return; }
+    for(const [dy,dx] of [[0,1],[1,0]]){
+      const y=r+dy, x=c+dx; if(y>8||x>8||used[y][x]) continue;
+      const k=key(sol[r][c],sol[y][x]), n=need.get(k); if(!n) continue;
+      need.set(k,n-1); used[r][c]=used[y][x]=true;
+      go();
+      need.set(k,n); used[r][c]=used[y][x]=false;
+      if(count>=limit) return;
+    }
+  })();
+  return count;
+}
+
 function attempt(set, target){
   const solution=fullGrid(), board=solution.map(r=>r.slice()), doms=[];
   const pairs=[];
@@ -123,7 +149,7 @@ function generate(level){
   for(let i=0;i<60;i++){
     const p=attempt(set,set.target);
     const vals=new Set(); p.dominoes.forEach(d=>{vals.add(d.value1);vals.add(d.value2);});
-    if(vals.size<9 || hasHellSquare(p.solution,p.dominoes)) continue;
+    if(vals.size<9 || hasHellSquare(p.solution,p.dominoes) || countTilings(p.initialBoard,p.solution,p.dominoes,2)!==1) continue;
     if(!best || p.dominoes.length>best.dominoes.length) best=p;
     if(p.dominoes.length>=set.target) break;
   }
@@ -131,5 +157,51 @@ function generate(level){
   return best;
 }
 
-root.DomoKuGen={generate, countSolutions, SETTINGS};
+// ---- dev test boards: a grid with one deliberate ambiguity and everything else given ----
+// square: a 2x2 reading 2 3 / 3 2, tiled by two flat dominoes (it can also be tiled upright).
+// rect:   a 2x3 reading a b c / d c f, tiled by three upright dominoes; the same three pieces
+//         also fit as one upright + two flat.
+function devPuzzle(kind){
+  for(let tries=0;tries<5000;tries++){
+    const g=fullGrid();
+    let spot=null;
+    if(kind==='square'){
+      for(let r=0;r<8&&!spot;r++)for(let c=0;c<8&&!spot;c++)
+        if(g[r][c]===g[r+1][c+1] && g[r][c+1]===g[r+1][c]) spot={r,c};
+      if(!spot) continue;
+      const {r,c}=spot, A=g[r][c], B=g[r][c+1];
+      relabel(g,{[A]:2,[B]:3});
+      const doms=[mk(0,r,c,r,c+1,g), mk(1,r+1,c,r+1,c+1,g)];
+      return finish(g,doms,'Hell square');
+    } else {
+      for(let r=0;r<8&&!spot;r++)for(let c=0;c<7&&!spot;c++)
+        if(g[r][c+2]===g[r+1][c+1] && new Set([g[r][c],g[r][c+1],g[r][c+2],g[r+1][c],g[r+1][c+2]]).size===5) spot={r,c};
+      if(!spot) continue;
+      const {r,c}=spot;
+      const vals=[g[r][c],g[r][c+1],g[r][c+2],g[r+1][c],g[r+1][c+2]];
+      const map={}; vals.forEach((v,i)=>map[v]=[2,3,4,5,6][i]);
+      relabel(g,map);
+      const doms=[mk(0,r,c,r+1,c,g), mk(1,r,c+1,r+1,c+1,g), mk(2,r,c+2,r+1,c+2,g)];
+      return finish(g,doms,'Hell rectangle');
+    }
+  }
+  return null;
+  function mk(id,r1,c1,r2,c2,g){ return {id,value1:g[r1][c1],value2:g[r2][c2],originalRow1:r1,originalCol1:c1,originalRow2:r2,originalCol2:c2}; }
+  function relabel(g,map){
+    // swap digits so the chosen ones become the wanted labels (a permutation keeps it a valid sudoku)
+    const perm={}; const used=new Set(Object.values(map).map(Number));
+    Object.keys(map).forEach(k=>perm[k]=map[k]);
+    const free=[1,2,3,4,5,6,7,8,9].filter(v=>!used.has(v));
+    [1,2,3,4,5,6,7,8,9].forEach(v=>{ if(perm[v]===undefined) perm[v]=free.shift(); });
+    for(let r=0;r<9;r++)for(let c=0;c<9;c++) g[r][c]=perm[g[r][c]];
+  }
+  function finish(g,doms,name){
+    const initial=g.map(r=>r.slice());
+    doms.forEach(d=>{ initial[d.originalRow1][d.originalCol1]=0; initial[d.originalRow2][d.originalCol2]=0; });
+    return {solution:g, initialBoard:initial, dominoes:doms, difficulty:'Easy', devName:name,
+            tilings: countTilings(initial,g,doms,10)};
+  }
+}
+
+root.DomoKuGen={generate, countSolutions, countTilings, devPuzzle, SETTINGS};
 })(typeof window!=='undefined'?window:globalThis);

@@ -193,3 +193,9 @@ body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mi
 .notes i.on{text-decoration:none;position:relative}
 .notes i.on::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--cs)*.27);height:calc(var(--cs)*.27);transform:translate(-50%,-50%);border-radius:50%;background:color-mix(in srgb,var(--maroon) 14%,transparent);z-index:-1}
 .notes{z-index:0}
+.house .empty.done{color:var(--good);font-weight:800;font-size:1.05rem;padding:18px}
+.devbar{display:grid;gap:6px;padding:12px 14px;border:2px dashed var(--maroon);border-radius:14px;background:color-mix(in srgb,var(--maroon) 6%,var(--screen));font-size:.88rem}
+.devbar b{color:var(--maroon);letter-spacing:.06em}
+.devbar small{color:var(--muted)}
+.devbar label{display:flex;gap:8px;align-items:center;font-weight:600}
+.devbar .tool{height:36px}

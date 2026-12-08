@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='2' width='36' height='60' rx='8' fill='%237b2022'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='17' r='4.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='41' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='53' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=5">
+<link rel="stylesheet" href="/assets/site.css?v=8">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"What is DomoKu?","acceptedAnswer":{"@type":"Answer","text":"DomoKu is a Sudoku variant played with dominoes. The numbers come joined in pairs, and each domino must be placed on two neighbouring squares so that every row, column and 3x3 box has 1 to 9 exactly once."}},
 {"@type":"Question","name":"How do you play DomoKu?","acceptedAnswer":{"@type":"Answer","text":"Pick a number, drag a domino onto two empty squares side by side, and tap a domino to turn it before placing. Both numbers on the domino must be correct. Three mistakes and the level resets, except on Easy."}},
@@ -67,6 +67,10 @@
 .pp{display:inline-grid;grid-template-columns:repeat(3,4px);grid-template-rows:repeat(3,4px);gap:2px;padding:3px;border:1.5px solid var(--tile-edge);border-radius:5px;background:var(--tile)}
 .pp b{width:4px;height:4px;border-radius:50%;background:var(--maroon)}
 .pp b.off{background:transparent}
+.devlinks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:2px;font-size:.78rem}
+.devlinks span{font-weight:900;letter-spacing:.14em;color:var(--maroon);text-transform:uppercase}
+.devlinks a{padding:4px 9px;border:1.5px dashed var(--tile-edge);border-radius:999px;text-decoration:none;font-weight:700;color:var(--muted)}
+.devlinks a:hover{border-color:var(--maroon);color:var(--maroon)}
 .howlink{margin-top:18px;font-weight:700;font-size:.9rem;color:var(--muted)}
 .howlink:hover{color:var(--ink)}
 @media (max-width:380px){.choose{gap:10px}.pick{padding:14px 10px}.diffs a{padding:9px 9px;font-size:.92rem}}
@@ -282,6 +286,7 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
           <a href="/play/?level=expert"><span>Expert</span><i class="pp" data-n="4"></i></a>
         </div>
         <span class="pick-note">A fresh puzzle every time.</span>
+        <div class="devlinks"><span>Dev</span><a href="/play/?level=dev-square">Hell square</a><a href="/play/?level=dev-rect">Hell rectangle</a></div>
       </div>
     </div>
     <a class="howlink" href="#how">New here? How to play</a>
