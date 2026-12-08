@@ -121,12 +121,13 @@ h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;ma
 .side.dk .cells{background:#6b4a36;border-color:#6b4a36}
 .side.dk .cells span{background:#3a2a1f;color:var(--page)}
 .side.dk .cells span.slot{background:#4a3226}
-.fly{position:absolute;left:48px;top:0;display:grid;grid-template-columns:1fr 1fr;width:94px;height:46px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:8px;box-shadow:0 4px 0 var(--tile-edge);
+.fly{position:absolute;left:48px;top:0;display:grid;grid-template-columns:1fr 1fr;width:94px;height:46px;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:4px;
   color:var(--ink);animation:land 3.2s ease-in-out infinite}
 .fly i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:1.2rem}
 .fly i+i{border-left:1.5px solid var(--tile-edge)}
 .fly i:first-child{color:var(--maroon)}
-@keyframes land{0%{transform:translateY(-58px);opacity:0}12%,38%{transform:translateY(-58px);opacity:1}52%{transform:translateY(0) scale(1.06);opacity:1}60%,88%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(0);opacity:0}}
+/* hovers above with a drop shadow, then lands flush inside its two squares (no shadow, no overhang) */
+@keyframes land{0%{transform:translateY(-58px);opacity:0;box-shadow:0 6px 0 var(--tile-edge)}12%,38%{transform:translateY(-58px);opacity:1;box-shadow:0 6px 0 var(--tile-edge)}52%{transform:translateY(0) scale(1.04);opacity:1;box-shadow:0 2px 0 var(--tile-edge)}60%,88%{transform:translateY(0) scale(1);opacity:1;box-shadow:none}100%{transform:translateY(0);opacity:0;box-shadow:none}}
 
 /* what it asks of you */
 .asks{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:52px}
@@ -142,8 +143,11 @@ h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;ma
 .house.demo .bar button{appearance:none;border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:6px;padding:6px 0}
 .house.demo .bar button[aria-pressed="true"]{color:var(--ink);outline:2px solid var(--ink)}
 .house.demo .row{min-height:96px;flex-wrap:wrap}
-.house.demo .tile{width:42px;animation:rise .35s ease both}
-.house.demo .tile i{font-size:1.15rem}
+.house.demo .bar{touch-action:none;user-select:none;-webkit-user-select:none}
+.house.demo .row{gap:22px 14px}
+.house.demo .tile{width:42px;animation:rise .35s ease both;cursor:pointer;transition:transform .28s cubic-bezier(.25,1,.5,1),margin .28s cubic-bezier(.25,1,.5,1)}
+.house.demo .tile:hover{box-shadow:0 3px 0 var(--tile-edge),0 0 0 2px var(--maroon)}
+.house.demo .tile i{font-size:1.15rem;transition:transform .28s cubic-bezier(.25,1,.5,1)}
 .house.demo .tile i:first-child{color:var(--maroon)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 
@@ -290,7 +294,7 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   <div class="housebox">
     <div>
       <h3 class="reveal subh">The house: every tile, sorted by number.</h3>
-      <p class="lead reveal">Your dominoes wait in the house. Pick a number and every tile carrying it stands up with that number on top, so you can scan your options at a glance. Try it.</p>
+      <p class="lead reveal">Your dominoes wait in the house. Pick a number, or slide along the bar, and every tile carrying it stands up with that number on top. Tap a tile to turn it. Try it.</p>
     </div>
     <div class="house demo reveal" id="demoHouse" aria-label="Example house">
       <div class="bar" role="group" aria-label="Pick a number" id="demoBar"></div>
@@ -324,9 +328,9 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
 <!-- ───────── Benefits ───────── -->
 <section id="benefits"><div class="wrap">
   <p class="kicker reveal">Why play DomoKu</p>
-  <h2 class="reveal">A daily workout for the logical side of your brain.</h2>
+  <h2 class="reveal">A daily workout for your powers of deduction.</h2>
   <div class="asks">
-    <div class="ask reveal"><span class="n">01</span><h3>Think two moves at once</h3><p>Every domino is checked in two places, so you're always weighing a pair of deductions instead of one. It stretches working memory more than classic Sudoku.</p></div>
+    <div class="ask reveal"><span class="n">01</span><h3>Two deductions every move</h3><p>Every domino is checked in two places, so you're always weighing a pair of deductions instead of one. It stretches working memory more than classic Sudoku.</p></div>
     <div class="ask reveal"><span class="n">02</span><h3>Plan ahead</h3><p>You have exactly the tiles the grid needs. Use one carelessly and the last few won't fit, so you learn to think several moves ahead.</p></div>
     <div class="ask reveal"><span class="n">03</span><h3>A healthy daily habit</h3><p>One daily level for everyone, new every midnight. Five to fifteen minutes is enough, and a streak keeps you coming back.</p></div>
     <div class="ask reveal"><span class="n">04</span><h3>Grows with you</h3><p>Start on Easy with no mistake limit, then work up through Medium and Hard to Expert as the patterns click.</p></div>
@@ -341,7 +345,7 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   <div>
     <p class="kicker reveal">About me</p>
     <h2 class="reveal">Hi, I'm Sarukan.</h2>
-    <p class="lead reveal">I'm a solo developer in the UK. I make DomoKu in the evenings and at weekends alongside my full-time job, under the name Klipso. It started with a simple question: what if Sudoku numbers came in pairs? Nine months of building and testing later, DomoKu was out on iPhone and Android.</p>
+    <p class="lead reveal">I'm a solo developer in the UK. I make DomoKu in the evenings and at weekends alongside my full-time job, under the name Klipso. It started with a simple question: what if Sudoku numbers came in pairs? I've been working on DomoKu for a few years now, building it, testing it and reworking it until it felt right, and it's now out on iPhone and Android.</p>
     <p class="lead reveal" style="margin-top:14px">Most of what's in the game now came from players messaging me with ideas. If you've got one, I'd love to hear it at <a href="mailto:klipsodev@gmail.com">klipsodev@gmail.com</a>.</p>
   </div>
 </div></section>
@@ -395,19 +399,32 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   document.getElementById('heroHouse').innerHTML='<div class="bar">'+[1,2,3,4,5,6,7,8,9].map(n=>n==4?'<b>4</b>':'<span>'+n+'</span>').join('')+'</div>'+
     [[[4,1],[4,7],[4,9],[4,2]],[[4,6],[4,3],[4,8]]].map(row=>'<div class="row">'+row.map(([a,b])=>'<div class="tile"><i>'+a+'</i><i>'+b+'</i></div>').join('')+'</div>').join('');
 
-  // Interactive house: pick a number, its tiles stand up with it on top
+  // Interactive house: pick (or slide along) a number, its tiles stand up with it on top; tap a tile to turn it
   const tiles=[[1,4],[1,7],[2,9],[2,5],[3,7],[3,8],[4,6],[4,9],[5,8],[5,6],[6,9],[6,1],[7,2],[7,8],[8,4],[8,2],[9,1],[9,3],[2,6],[3,5],[1,8],[4,7],[5,2],[6,3]];
   const bar=document.getElementById('demoBar'),row=document.getElementById('demoRow');
+  let cur=0;
   function pick(n){
+    if(n===cur) return; cur=n;
     bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==n));
     row.innerHTML='';
     tiles.filter(t=>t.includes(n)).forEach((t,i)=>{
       const other=t[0]==n?t[1]:t[0];
       const d=document.createElement('div');d.className='tile';d.style.animationDelay=(i*50)+'ms';
-      d.innerHTML='<i>'+n+'</i><i>'+other+'</i>';row.appendChild(d);
+      d.innerHTML='<i>'+n+'</i><i>'+other+'</i>';d.dataset.a='0';d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Domino '+n+' and '+other+', tap to turn');
+      const turn=()=>{ const a=+d.dataset.a+90; d.dataset.a=a;
+        d.style.margin=(a/90)%2?'0 21px':'0';   // lying flat it needs more room, so the neighbours shuffle over
+        d.style.transform='rotate('+a+'deg)'; d.querySelectorAll('i').forEach(x=>x.style.transform='rotate('+(-a)+'deg)'); };
+      d.addEventListener('click',turn); d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();turn();}});
+      row.appendChild(d);
     });
   }
-  for(let n=1;n<=9;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.n=n;b.onclick=()=>pick(n);bar.appendChild(b);}
+  for(let n=1;n<=9;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.n=n;bar.appendChild(b);}
+  // press and slide along the bar to scrub through 1-9, like the app
+  let scrub=false;
+  const at=x=>{ for(const b of bar.querySelectorAll('button')){ const r=b.getBoundingClientRect(); if(x>=r.left&&x<r.right){ pick(+b.dataset.n); return; } } };
+  bar.addEventListener('pointerdown',e=>{ scrub=true; try{bar.setPointerCapture(e.pointerId)}catch(_){} at(e.clientX); });
+  bar.addEventListener('pointermove',e=>{ if(scrub) at(e.clientX); });
+  ['pointerup','pointercancel'].forEach(t=>bar.addEventListener(t,()=>scrub=false));
   pick(3);
 
   // close the menu after choosing a link, or when tapping elsewhere

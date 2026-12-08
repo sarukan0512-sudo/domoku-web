@@ -169,3 +169,4 @@ body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mi
 .ill .mini b{height:22px;display:flex;align-items:center;justify-content:center;background:var(--cell2);border-radius:4px;font-size:.8rem}
 .ill .mini b.hi{background:color-mix(in srgb,var(--maroon) 18%,var(--cell));color:var(--maroon)}
 @media (max-width:400px){.steps li{grid-template-columns:72px 1fr;gap:10px}}
+@media (max-width:440px){.tools{gap:6px}.tool{font-size:.82rem;gap:5px;padding:0 4px;white-space:nowrap}.tool span{font-size:.68rem}.tool svg{width:15px;height:15px}}
