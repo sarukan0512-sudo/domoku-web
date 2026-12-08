@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=15">
-<link rel="stylesheet" href="/assets/game.css?v=15">
+<link rel="stylesheet" href="/assets/site.css?v=16">
+<link rel="stylesheet" href="/assets/game.css?v=16">
 </head>
 <body class="game">
 <div class="app">
@@ -69,13 +69,10 @@
   <div class="sheet-card how-card" role="dialog" aria-modal="true" aria-labelledby="howTitle">
    <div class="how-scroll" id="howScroll">
     <h2 id="howTitle">How to play</h2>
-    <p class="how-lead">It's Sudoku, but the numbers come joined as dominoes.</p>
+    <p class="how-lead">It's Sudoku: every row, column and 3×3 box holds 1 to 9 once. The numbers come joined as dominoes, and you solve it with two moves.</p>
     <ol class="steps">
-      <li><span class="ill"><span class="mini"><b>1</b><b>2</b><b>3</b></span></span><div><b>The goal</b>Fill the grid so every row, column and 3×3 box has 1 to 9 exactly once.</div></li>
-      <li><span class="ill"><span class="tile"><i>4</i><i>7</i></span></span><div><b>Pick a number</b>Tap a number in the bar. Every domino carrying it stands up with that number on top.</div></li>
-      <li><span class="ill"><span class="tile"><i>3</i><i>8</i></span><span class="arrow">→</span><span class="slots"><i></i><i></i></span></span><div><b>Place a domino</b>Drag it onto two empty squares side by side. Both numbers have to be right.</div></li>
-      <li><span class="ill"><span class="tile"><i>5</i><i>2</i></span><span class="arrow">↻</span><span class="tile flat"><i>5</i><i>2</i></span></span><div><b>Turn it first</b>Tap a domino to rotate it. Upright it fills a column, flat it fills a row.</div></li>
-      <li><span class="ill"><span class="tile bad"><i>6</i><i>1</i></span></span><div><b>Mistakes</b>A wrong domino turns red and costs a mistake. Tap it to turn it, or drag it off and try again.</div></li>
+      <li><span class="ill"><span class="tile"><i>3</i><i>8</i></span><span class="arrow">→</span><span class="slots"><i></i><i></i></span></span><div><b>Drag to place</b>Pick a number, then drag a domino onto the grid. It snaps to the free pair it touches, even slightly. If both numbers are right it locks in; if not it turns red, adds a mistake, and you can drag it off or turn it.</div></li>
+      <li><span class="ill"><span class="tile"><i>5</i><i>2</i></span><span class="arrow">↻</span><span class="tile flat"><i>5</i><i>2</i></span></span><div><b>Tap to rotate</b>Each tap is a quarter turn clockwise. Upright fills a column, flat fills a row, and four taps bring it all the way round. It keeps the way it's facing when you drag it.</div></li>
     </ol>
     <div class="sheet-actions"><button class="btn btn-primary" id="howClose" type="button">Let's play</button></div>
    </div>
@@ -83,7 +80,7 @@
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="/assets/generator.js?v=15"></script>
-<script src="/assets/game.js?v=15"></script>
+<script src="/assets/generator.js?v=16"></script>
+<script src="/assets/game.js?v=16"></script>
 </body>
 </html>
