@@ -85,6 +85,10 @@ function regionSize(b,r,c){
   return seen.size;
 }
 // Two dominoes tiling a 2x2 square where a diagonal matches can be placed either way round.
+// Hell square blocker (same as the app's HasAmbiguousHellSquare): a 2x2 of gaps filled by two
+// dominoes lying fully inside it, where a diagonal repeats a number (2 or 4 of the four faces
+// share a number, e.g. 2 3 / 3 2). Then the same two pieces fit both ways round, so the grid
+// is thrown away and generated again.
 function hasHellSquare(sol, doms){
   const own=[...Array(9)].map(()=>new Array(9).fill(-1));
   doms.forEach((d,i)=>{ own[d.originalRow1][d.originalCol1]=i; own[d.originalRow2][d.originalCol2]=i; });
@@ -124,8 +128,32 @@ function countTilings(initial, sol, doms, limit){
   return count;
 }
 
+// Rectangle rule: the dominoes taken out may never make a rectangle bigger than a 2x2 square,
+// i.e. no group of dominoes lying entirely inside a 2x3 / 3x2 (or larger) block and filling it
+// exactly. Gaps may otherwise touch freely -- on the board the player can see they aren't a
+// rectangle because the dominoes don't line up into one.
+// own[r][c] = index of the removed domino covering that cell, -1 for a given number.
+function makesDominoRectangle(own, doms, r1, c1, r2, c2){
+  for(let h=2;h<=9;h++)for(let w=2;w<=9;w++){
+    if(h*w<=4) continue;
+    for(let y=Math.max(0,Math.max(r1,r2)-h+1); y<=Math.min(r1,r2) && y+h<=9; y++)
+      for(let x=Math.max(0,Math.max(c1,c2)-w+1); x<=Math.min(c1,c2) && x+w<=9; x++){
+        let ok=true;
+        for(let i=0;i<h&&ok;i++)for(let j=0;j<w&&ok;j++){
+          const id=own[y+i][x+j]; if(id<0){ ok=false; break; }
+          const d=doms[id];   // that domino must lie fully inside the block
+          for(const [rr,cc] of [[d.originalRow1,d.originalCol1],[d.originalRow2,d.originalCol2]])
+            if(rr<y||rr>=y+h||cc<x||cc>=x+w){ ok=false; break; }
+        }
+        if(ok) return true;
+      }
+  }
+  return false;
+}
+
 function attempt(set, target){
   const solution=fullGrid(), board=solution.map(r=>r.slice()), doms=[];
+  const own=board.map(r=>r.map(()=>-1));   // which domino left each gap
   const pairs=[];
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){ if(c<8) pairs.push([r,c,r,c+1]); if(r<8) pairs.push([r,c,r+1,c]); }
   shuffle(pairs);
@@ -133,11 +161,12 @@ function attempt(set, target){
     if(doms.length>=target) break;
     if(!board[r1][c1]||!board[r2][c2]) continue;
     const v1=board[r1][c1], v2=board[r2][c2];
-    board[r1][c1]=0; board[r2][c2]=0;
+    board[r1][c1]=0; board[r2][c2]=0; own[r1][c1]=own[r2][c2]=doms.length;
     const ok = (set.allow2x2 || (!creates2x2Empty(board,r1,c1)&&!creates2x2Empty(board,r2,c2)))
       && (!set.maxRegion || regionSize(board,r1,c1)<=set.maxRegion)
+      && !makesDominoRectangle(own, [...doms, {originalRow1:r1,originalCol1:c1,originalRow2:r2,originalCol2:c2}], r1, c1, r2, c2)
       && hasAllNumbers(board) && countSolutions(board,2)===1;
-    if(!ok){ board[r1][c1]=v1; board[r2][c2]=v2; continue; }
+    if(!ok){ board[r1][c1]=v1; board[r2][c2]=v2; own[r1][c1]=own[r2][c2]=-1; continue; }
     doms.push({id:doms.length,value1:v1,value2:v2,originalRow1:r1,originalCol1:c1,originalRow2:r2,originalCol2:c2});
   }
   return {solution, initialBoard:board, dominoes:doms};
@@ -146,12 +175,11 @@ function attempt(set, target){
 function generate(level){
   const key=(level||'medium').toLowerCase(), set=SETTINGS[key]||SETTINGS.medium;
   let best=null;
-  for(let i=0;i<60;i++){
+  for(let i=0;i<150 && (!best || best.dominoes.length<set.target);i++){
     const p=attempt(set,set.target);
     const vals=new Set(); p.dominoes.forEach(d=>{vals.add(d.value1);vals.add(d.value2);});
     if(vals.size<9 || hasHellSquare(p.solution,p.dominoes) || countTilings(p.initialBoard,p.solution,p.dominoes,2)!==1) continue;
     if(!best || p.dominoes.length>best.dominoes.length) best=p;
-    if(p.dominoes.length>=set.target) break;
   }
   best.difficulty=key[0].toUpperCase()+key.slice(1);
   return best;
@@ -230,5 +258,5 @@ function findHellSquares(P){
   return out;
 }
 
-root.DomoKuGen={generate, countSolutions, countTilings, devPuzzle, findHellSquares, SETTINGS};
+root.DomoKuGen={makesDominoRectangle, generate, countSolutions, countTilings, devPuzzle, findHellSquares, SETTINGS};
 })(typeof window!=='undefined'?window:globalThis);

@@ -23,8 +23,8 @@ const today = /^\d{4}-\d{2}-\d{2}$/.test(params.get('d')||'') ? params.get('d') 
 // ?level=easy|medium|hard|expert plays a freshly generated level instead of the daily
 const LEVELS=['easy','medium','hard','expert'];
 const LEVEL=(params.get('level')||'').toLowerCase();
-// ?level=dev-square / dev-rect: test boards with a deliberate hell square / hell rectangle
-const DEV = LEVEL==='dev-square' ? 'square' : LEVEL==='dev-rect' ? 'rect' : '';
+// ?level=dev-square: test board with a deliberate hell square
+const DEV = LEVEL==='dev-square' ? 'square' : '';
 const FREE=LEVELS.includes(LEVEL) || !!DEV;
 const LEVEL_NAME=DEV ? (DEV==='square'?'Hell square':'Hell rectangle') : FREE?LEVEL[0].toUpperCase()+LEVEL.slice(1):'';
 let devLenient=false;   // dev boards: accept any spot whose numbers match (instead of the app's rule)
