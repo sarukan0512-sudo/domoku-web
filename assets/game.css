@@ -170,3 +170,11 @@ body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mi
 .ill .mini b.hi{background:color-mix(in srgb,var(--maroon) 18%,var(--cell));color:var(--maroon)}
 @media (max-width:400px){.steps li{grid-template-columns:72px 1fr;gap:10px}}
 @media (max-width:440px){.tools{gap:6px}.tool{font-size:.82rem;gap:5px;padding:0 4px;white-space:nowrap}.tool span{font-size:.68rem}.tool svg{width:15px;height:15px}}
+.notes i.on{color:var(--maroon);background:none;font-weight:800}
+.mini-stores{align-self:center;display:inline-flex;gap:4px;margin-left:2px}
+.mini-stores a{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;border:1.5px solid var(--line);background:var(--screen);color:var(--ink)}
+.mini-stores a:hover{border-color:var(--tile-edge)}
+.mini-stores svg{width:15px;height:15px}
+@media (max-width:400px){.mini-stores a{width:24px;height:24px}.mini-stores svg{width:13px;height:13px}.gtitle{gap:6px}}
+.tool{white-space:nowrap;padding:0 8px}
+@media (min-width:860px) and (min-aspect-ratio:1/1){.tool{font-size:.88rem;gap:6px}}

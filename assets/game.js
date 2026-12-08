@@ -35,7 +35,7 @@ let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=fals
 let cells=[], tick=null, lastT=0;
 let sel=0, shownFor=-1;   // the house: which number is picked, and which number the tray rotations were last set for
 let hl=0;                 // the highlighted number (picked in the bar or tapped on the grid); 0 = none
-let pencil=false, autofill=false, notes=null; // pencil mode, and notes[r][c] = bitmask of noted numbers (bit n = number n)
+let pencil=false, notes=null; // pencil mode, and notes[r][c] = bitmask of noted numbers (bit n = number n)
 const SAVE_KEY = FREE ? 'domoku-web-free-'+LEVEL : 'domoku-web-'+today;
 
 function halves(d,rot){ // [first value, second value, dr, dc]
@@ -94,7 +94,6 @@ function setup(){
   renderAll();
   updateStats();
   bindBoard();
-  if(autofill){ const ab=$('autoBtn'); ab.setAttribute('aria-pressed','true'); ab.querySelector('span').textContent='On'; renderAll(); }
   if(done){ showWin(true); return; }
   startTimer();
   if(!store.get('domoku-how-seen') || params.get('how')) openHow();
@@ -114,7 +113,7 @@ function buildBoard(){
 }
 
 // ---------- rendering ----------
-function renderAll(){ if(autofill) fillNotes(); renderBoard(); renderTray(); }
+function renderAll(){ renderBoard(); renderTray(); }
 // Autofill (levels only): every empty square shows the numbers that could still go there
 function fillNotes(){
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
@@ -124,11 +123,12 @@ function fillNotes(){
     notes[r][c]=m&0x3FE;
   }
 }
-function setAutofill(on){
-  autofill=on;
-  const b=$('autoBtn'); b.setAttribute('aria-pressed',on?'true':'false'); b.querySelector('span').textContent=on?'On':'Off';
-  if(!on){ notes=board_blank(); }
-  renderAll(); save();
+// one tap (after a yes/no check): fill every empty square's notes once; after that the
+// notes are yours to edit with Pencil, nothing refills them behind your back
+function askAutofill(){
+  if(done||failed) return;
+  openSheet({icon:'pencil',title:'Autofill?',text:'Fill every empty square with the numbers that could still go there. This replaces your current notes.',
+    stats:[], actions:[['Yes','primary',()=>{ closeSheet(); fillNotes(); renderBoard(); save(); toast('Notes filled in'); }],['No','ghost',closeSheet]]});
 }
 function renderBoard(){
   boardEl.querySelectorAll('.pd').forEach(e=>e.remove());
@@ -538,14 +538,16 @@ function reset(){
   clearGridSel(); deselect(false);
   closeSheet(); failed=false; mistakes=0; elapsed=0;
   board=P.initialBoard.map(r=>r.slice()); owner=board.map(r=>r.map(()=>-1));
-  doms.forEach(d=>d.placed=null); notes=board_blank(); autofill=false; if(FREE){ const ab=$('autoBtn'); ab.setAttribute('aria-pressed','false'); ab.querySelector('span').textContent='Off'; } hl=0; shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
+  doms.forEach(d=>d.placed=null); notes=board_blank(); hl=0; shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
 }
 
 // ---------- end sheets ----------
-const ICONS={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M7 7l10 10M17 7L7 17"/>'};
+const ICONS={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M7 7l10 10M17 7L7 17"/>',pencil:'<path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M14 7l3 3"/>'};
 function openSheet({icon,title,text,stats,actions}){
+  document.querySelector('.sheet-app').hidden = icon==='pencil';
   $('sheetBadge').innerHTML=`<svg viewBox="0 0 24 24">${ICONS[icon]}</svg>`;
   $('sheetTitle').textContent=title; $('sheetText').textContent=text;
+  $('sheetStats').hidden=!stats.length;
   $('sheetStats').innerHTML=stats.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
   const box=$('sheetActions'); box.innerHTML='';
   actions.forEach(([label,kind,fn])=>{const b=document.createElement('button');b.className='btn btn-'+kind;b.textContent=label;b.onclick=fn;box.appendChild(b);});
@@ -615,7 +617,7 @@ function bindBoard(){
   });
   const pb=$('pencilBtn');
   pb.addEventListener('click',()=>setPencil(!pencil));
-  if(FREE){ const ab=$('autoBtn'); ab.hidden=false; ab.addEventListener('click',()=>setAutofill(!autofill)); }
+  if(FREE){ const ab=$('autoBtn'); ab.hidden=false; ab.addEventListener('click',askAutofill); }
   $('howBtn').addEventListener('click',openHow);
   $('howBtn2').addEventListener('click',openHow);
   $('howClose').addEventListener('click',closeHow);
@@ -664,7 +666,7 @@ function closeHow(){ $('how').hidden=true; store.set('domoku-how-seen',1); if(ho
 function save(){
   if(!P) return;
   store.set(SAVE_KEY,{v:1,mistakes,elapsed:Math.floor(elapsed),done,failed,
-    sel, autofill, puzzle: FREE?P:undefined, notes: notes?notes.flat():undefined,
+    sel, puzzle: FREE?P:undefined, notes: notes?notes.flat():undefined,
     placed:doms.filter(d=>d.placed).map(d=>({id:d.id,r:d.placed.r,c:d.placed.c,rot:d.placed.rot}))});
 }
 function restore(){
@@ -672,7 +674,6 @@ function restore(){
   if(s.failed){ return; } // a lost game starts fresh
   mistakes=s.mistakes|0; elapsed=s.elapsed|0; done=!!s.done;
   if(s.sel) sel=s.sel;
-  if(FREE && s.autofill){ autofill=true; }
   if(Array.isArray(s.notes) && s.notes.length===81) notes=[...Array(9)].map((_,r)=>s.notes.slice(r*9,r*9+9));
   (s.placed||[]).forEach(p=>{ const d=doms.find(x=>x.id===p.id); if(!d) return; d.rot=p.rot; if(valid(p.r,p.c,d)) place(d,p.r,p.c,true); });
 }

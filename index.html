@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='2' width='36' height='60' rx='8' fill='%237b2022'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='17' r='4.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='41' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='53' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=4">
+<link rel="stylesheet" href="/assets/site.css?v=5">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"What is DomoKu?","acceptedAnswer":{"@type":"Answer","text":"DomoKu is a Sudoku variant played with dominoes. The numbers come joined in pairs, and each domino must be placed on two neighbouring squares so that every row, column and 3x3 box has 1 to 9 exactly once."}},
 {"@type":"Question","name":"How do you play DomoKu?","acceptedAnswer":{"@type":"Answer","text":"Pick a number, drag a domino onto two empty squares side by side, and tap a domino to turn it before placing. Both numbers on the domino must be correct. Three mistakes and the level resets, except on Easy."}},
@@ -47,7 +47,11 @@
 .door{text-align:center;padding:24px max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center}
 .door .wordmark{font-size:clamp(3.4rem,11vw,7rem)}
 .door .tagline-caps{margin:16px 0 0}
-.choose{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(560px,100%)}
+.freeon{margin-top:16px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;background:rgba(255,250,242,.8);border:1px solid var(--line);font-weight:700;font-size:.85rem;color:var(--muted)}
+.freeon a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--screen);border:1px solid var(--line);color:var(--ink)}
+.freeon a:hover{border-color:var(--tile-edge)}
+.freeon svg{width:16px;height:16px}
+.choose{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(560px,100%)}
 .pick{min-width:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 14px;border-radius:22px;background:rgba(255,250,242,.86);border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .pick-tag{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--maroon)}
 .pick .cal{display:inline-grid;grid-template-rows:auto 1fr;width:48px;border-radius:10px;overflow:hidden;background:var(--maroon);color:#fff;text-align:center;line-height:1}
@@ -255,6 +259,11 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   <div class="door">
     <h1 style="margin:0"><span class="wordmark">Do<span class="mo">mo</span>Ku</span></h1>
     <div class="tagline-caps">Dominoes × Sudoku</div>
+    <div class="freeon">
+      <a href="https://apps.apple.com/app/id6764337188" rel="noopener" aria-label="DomoKu on the App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.62c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.21 1.1-.04 1.52-.71 2.86-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.66-2.15.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.33-3.55zM14.17 6.15c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23z"/></svg></a>
+      <a href="https://play.google.com/store/apps/details?id=com.klipso.domoku" rel="noopener" aria-label="DomoKu on Google Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M4.2 2.6 13.6 12l-9.4 9.4c-.4-.2-.7-.7-.7-1.3V3.9c0-.6.3-1.1.7-1.3z"/><path fill="#fbbc04" d="m16.7 15.1-3.1-3.1 3.1-3.1 3.6 2.1c1 .6 1 1.5 0 2.1z"/><path fill="#ea4335" d="M13.6 12 4.2 21.4c.3.2.8.2 1.3-.1l11.2-6.2z"/><path fill="#4285f4" d="M13.6 12 16.7 8.9 5.5 2.7c-.5-.3-1-.3-1.3-.1z"/></svg></a>
+      <span>Free on iPhone &amp; Android</span>
+    </div>
     <div class="choose">
       <a class="pick daily" href="/play/">
         <span class="pick-tag">Daily level</span>
