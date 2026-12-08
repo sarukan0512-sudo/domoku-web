@@ -78,7 +78,7 @@ function setup(){
   $('pips').setAttribute('aria-label',diff);
   $('dayNo').textContent = FREE ? LEVEL_NAME : (dayNumber ? '#'+dayNumber : today.slice(5));
   if(FREE){ $('dayLbl').textContent='Level'; $('modeName').textContent=LEVEL_NAME;
-    document.title=`DomoKu ${LEVEL_NAME} — Play a level`; }
+    document.title=`DomoKu ${LEVEL_NAME}: Play a level`; }
 
   board=P.initialBoard.map(r=>r.slice());
   owner=board.map(r=>r.map(()=>-1));
