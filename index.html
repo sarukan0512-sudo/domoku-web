@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='2' width='36' height='60' rx='8' fill='%237b2022'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='17' r='4.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='41' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='53' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=4">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"What is DomoKu?","acceptedAnswer":{"@type":"Answer","text":"DomoKu is a Sudoku variant played with dominoes. The numbers come joined in pairs, and each domino must be placed on two neighbouring squares so that every row, column and 3x3 box has 1 to 9 exactly once."}},
 {"@type":"Question","name":"How do you play DomoKu?","acceptedAnswer":{"@type":"Answer","text":"Pick a number, drag a domino onto two empty squares side by side, and tap a domino to turn it before placing. Both numbers on the domino must be correct. Three mistakes and the level resets, except on Easy."}},
@@ -145,8 +145,12 @@ h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em;ma
 .house.demo .row{min-height:96px;flex-wrap:wrap}
 .house.demo .bar{touch-action:none;user-select:none;-webkit-user-select:none}
 .house.demo .row{gap:22px 14px}
-.house.demo .tile{width:42px;animation:rise .35s ease both;cursor:pointer;transition:transform .28s cubic-bezier(.25,1,.5,1),margin .28s cubic-bezier(.25,1,.5,1)}
-.house.demo .tile:hover{box-shadow:0 3px 0 var(--tile-edge),0 0 0 2px var(--maroon)}
+.house.demo .tile{display:flex;align-items:center;justify-content:center;width:42px;height:84px;aspect-ratio:auto;background:none;border:0;box-shadow:none;border-radius:0;
+  filter:drop-shadow(0 3px 0 var(--tile-edge));animation:rise .35s ease both;cursor:pointer;transition:margin .28s cubic-bezier(.25,1,.5,1);outline:none}
+.house.demo .face{position:relative;flex:none;width:42px;height:84px;display:grid;grid-template-rows:1fr 1fr;background:var(--tile);border:1.5px solid var(--tile-edge);border-radius:8px;transition:transform .28s cubic-bezier(.25,1,.5,1),border-color .15s}
+.house.demo .face::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;margin-top:-.75px;background:var(--tile-edge)}
+.house.demo .tile:hover .face,.house.demo .tile:focus-visible .face,.house.demo .tile.sel .face{border-color:var(--maroon)}
+.house.demo .tile i+i{border-top:0}
 .house.demo .tile i{font-size:1.15rem;transition:transform .28s cubic-bezier(.25,1,.5,1)}
 .house.demo .tile i:first-child{color:var(--maroon)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
@@ -402,19 +406,30 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   // Interactive house: pick (or slide along) a number, its tiles stand up with it on top; tap a tile to turn it
   const tiles=[[1,4],[1,7],[2,9],[2,5],[3,7],[3,8],[4,6],[4,9],[5,8],[5,6],[6,9],[6,1],[7,2],[7,8],[8,4],[8,2],[9,1],[9,3],[2,6],[3,5],[1,8],[4,7],[5,2],[6,3]];
   const bar=document.getElementById('demoBar'),row=document.getElementById('demoRow');
-  let cur=0;
+  let cur=0, selTile=null;
+  function setTurn(t,a){
+    t.dataset.a=a; const odd=(a/90)%2!==0;
+    t.style.margin=odd?'0 21px':'0';               // lying flat it needs more room, so the neighbours shuffle over
+    t.classList.toggle('sel',a!==0);
+    const f=t.querySelector('.face'); f.style.transform='rotate('+a+'deg)';
+    f.querySelectorAll('i').forEach(x=>x.style.transform='rotate('+(-a)+'deg)');   // numbers stay upright
+    if(!a && selTile===t) selTile=null;
+  }
+  // tap anywhere else: the turned domino goes back to standing
+  document.addEventListener('click',()=>{ if(selTile) setTurn(selTile,0); });
   function pick(n){
+    if(selTile){ selTile=null; }
     if(n===cur) return; cur=n;
     bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==n));
     row.innerHTML='';
     tiles.filter(t=>t.includes(n)).forEach((t,i)=>{
       const other=t[0]==n?t[1]:t[0];
       const d=document.createElement('div');d.className='tile';d.style.animationDelay=(i*50)+'ms';
-      d.innerHTML='<i>'+n+'</i><i>'+other+'</i>';d.dataset.a='0';d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Domino '+n+' and '+other+', tap to turn');
-      const turn=()=>{ const a=+d.dataset.a+90; d.dataset.a=a;
-        d.style.margin=(a/90)%2?'0 21px':'0';   // lying flat it needs more room, so the neighbours shuffle over
-        d.style.transform='rotate('+a+'deg)'; d.querySelectorAll('i').forEach(x=>x.style.transform='rotate('+(-a)+'deg)'); };
-      d.addEventListener('click',turn); d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();turn();}});
+      // the face turns inside a still holder, so the divider turns with the domino and its
+      // shadow always falls downwards
+      d.innerHTML='<span class="face"><i>'+n+'</i><i>'+other+'</i></span>';d.dataset.a='0';d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Domino '+n+' and '+other+', tap to turn');
+      const turn=()=>{ if(selTile && selTile!==d) setTurn(selTile,0); selTile=d; setTurn(d,+d.dataset.a+90); };
+      d.addEventListener('click',e=>{ e.stopPropagation(); turn(); }); d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();turn();}});
       row.appendChild(d);
     });
   }
