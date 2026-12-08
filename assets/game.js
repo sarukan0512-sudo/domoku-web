@@ -240,15 +240,30 @@ function cs(){ return boardEl.getBoundingClientRect().width/9 - 0.67; }
 function beginDrag(){
   const {d,fromGrid}=press;
   press.grab={x:0,y:0}; press.home=null;
-  if(fromGrid && gsel && gsel.d===d) clearGridSel(false);
+  // Turned on the grid but not set down yet: pick it up the way it's facing now, not the old way.
+  let turned=null;
+  if(fromGrid && gsel && gsel.d===d){
+    const k=((gsel.angle/90)%4+4)%4;
+    if(k){
+      let dy=gsel.or-gsel.pr, dx=gsel.oc-gsel.pc; for(let i=0;i<k;i++){ const t=dy; dy=dx; dx=-t; }
+      const first = dy>0||dx>0;   // the pivot is the first (top/left) half when the other face is below/right of it
+      for(let ro=0;ro<4&&!turned;ro++){
+        const [a,b,dr2,dc2]=halves(d,ro);
+        if(first ? (a===gsel.pv&&b===gsel.ov&&dr2===dy&&dc2===dx) : (a===gsel.ov&&b===gsel.pv&&dr2===-dy&&dc2===-dx))
+          turned={r:first?gsel.pr:gsel.pr+dy, c:first?gsel.pc:gsel.pc+dx, rot:ro};
+      }
+    }
+    clearGridSel(false);
+  }
   if(fromGrid){ // lift a wrong domino off the grid; its digits go back to normal ink
-    const {r,c,rot}=d.placed, [, , dr, dc]=halves(d,rot);
+    const {r:r0,c:c0,rot:rot0}=d.placed, [, , dr0, dc0]=halves(d,rot0);
+    const {r,c,rot}=turned||d.placed, [, , dr, dc]=halves(d,rot);
     // keep it exactly where it sat relative to the finger (like the app), at most 1.2 cells away
     const br=boardEl.getBoundingClientRect(), cell=br.width/9;
     let gx=br.left+cell*(c+(dc?1:.5))-press.x, gy=br.top+cell*(r+(dr?1:.5))-press.y;
     const m=Math.hypot(gx,gy), cap=cell*1.2; if(m>cap){ gx*=cap/m; gy*=cap/m; }
-    press.grab={x:gx,y:gy}; press.home={r,c,rot};
-    board[r][c]=0; board[r+dr][c+dc]=0; owner[r][c]=-1; owner[r+dr][c+dc]=-1;
+    press.grab={x:gx,y:gy}; press.home={r:r0,c:c0,rot:rot0};
+    board[r0][c0]=0; board[r0+dr0][c0+dc0]=0; owner[r0][c0]=-1; owner[r0+dr0][c0+dc0]=-1;
     d.rot=rot; d.placed=null; renderBoard();
   } else press.src.classList.add('lifted');
   const s=boardEl.getBoundingClientRect().width/9, [a,b,dr]=halves(d);
@@ -293,7 +308,12 @@ function onMove(e){
   if(!press.dragging){ if(Math.hypot(e.clientX-press.x,e.clientY-press.y)<7) return; beginDrag(); }
 }
 // picked up off the grid and dropped straight back on the same two cells: not a new move
-function sameSpot(d,t,home){ return t.r===home.r && t.c===home.c && d.rot===home.rot; }
+// (the same two cells either way round, like the app -- turning it there isn't a new mistake)
+function sameSpot(d,t,home){
+  const [, , dr, dc]=halves(d), [, , hr, hc]=halves(d,home.rot);
+  const a=[t.r,t.c,t.r+dr,t.c+dc], b=[home.r,home.c,home.r+hr,home.c+hc];
+  return (a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]&&a[3]===b[3]) || (a[0]===b[2]&&a[1]===b[3]&&a[2]===b[0]&&a[3]===b[1]);
+}
 function valid(r,c,d){
   const [, , dr, dc]=halves(d), r2=r+dr, c2=c+dc;
   return r>=0&&c>=0&&r2<9&&c2<9&&board[r][c]===0&&board[r2][c2]===0;
@@ -325,7 +345,11 @@ function onUp(){
     return;
   }
   const t=p.target, home=p.home; endPress();
-  if(t && home && sameSpot(p.d,t,home)){ p.d.rot=home.rot; place(p.d,home.r,home.c,true); renderAll(); save(); return; }
+  if(t && home && sameSpot(p.d,t,home)){
+    place(p.d,t.r,t.c,true);
+    if(p.d.placed.ok){ p.d.placed=null; board[t.r][t.c]=0; const [, , dr, dc]=halves(p.d); board[t.r+dr][t.c+dc]=0; owner[t.r][t.c]=owner[t.r+dr][t.c+dc]=-1; place(p.d,t.r,t.c); return; }
+    renderAll(); save(); return;
+  }
   if(t){ if(selD===p.d){ selD=null; selEl=null; } place(p.d,t.r,t.c); } else { renderAll(); save(); }
 }
 // ---------- tray select + turn (mirrors the app) ----------
