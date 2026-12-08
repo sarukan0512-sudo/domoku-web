@@ -31,7 +31,7 @@ let P=null;            // puzzle {solution, initialBoard, dominoes, difficulty}
 let dayNumber=null;
 let board, owner;      // board values; owner[r][c] = domino id placed there (or -1)
 let doms=[];           // playable dominoes {id,v1,v2,rot,placed:null|{r,c,rot,ok}}
-let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=false, reopenLose=false;
+let mistakes=0, maxMistakes=3, elapsed=0, running=false, done=false, failed=false;
 let cells=[], tick=null, lastT=0;
 let sel=0, shownFor=-1;   // the house: which number is picked, and which number the tray rotations were last set for
 let hl=0;                 // the highlighted number (picked in the bar or tapped on the grid); 0 = none
@@ -71,7 +71,7 @@ async function boot(){
 
 function setup(){
   const diff=(P.difficulty||'Medium');
-  maxMistakes = /easy/i.test(diff) ? 0 : 3;
+  maxMistakes = 0;   // no limit: the mistake counter just keeps counting; only a win shows a screen
   const n={easy:1,medium:2,hard:3,expert:4}[diff.toLowerCase()]||2;
   const pat={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8]}[n];
   $('pips').innerHTML=[...Array(9)].map((_,i)=>`<i class="${pat.includes(i)?'':'off'}"></i>`).join('');
@@ -96,7 +96,6 @@ function setup(){
   updateStats();
   bindBoard();
   if(done){ showWin(true); return; }
-  if(reopenLose && maxMistakes && mistakes>=maxMistakes){ lose(); return; }
   startTimer();
   if(!store.get('domoku-how-seen') || params.get('how')) openHow();
 }
@@ -550,7 +549,6 @@ function place(d,r,c,silent){
   } else {
     mistakes++; updateStats(); haptic([20,40,20]);
     boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
-    if(maxMistakes && mistakes>=maxMistakes) return lose();
   }
   save();
 }
@@ -570,25 +568,10 @@ function win(){
   haptic([15,60,25]);
   setTimeout(()=>showWin(false),1300);
 }
-function lose(){
-  clearGridSel();
-  failed=true; stopTimer(); save();
-  // Like the app: the game doesn't end. Keep going raises the limit by one (3/3 -> 3/4) so the
-  // real number of mistakes is always what's shown; or start the puzzle again.
-  openSheet({icon:'x',title:'Out of mistakes',
-    text:`That's ${mistakes} wrong domino${mistakes===1?'':'es'}. Keep going and finish the puzzle, or start it again.`,
-    stats:[[FREE?'Level':'Day',FREE?LEVEL_NAME:(dayNumber?'#'+dayNumber:'–')],['Time',fmt(elapsed)],['Placed',doms.filter(d=>d.placed&&d.placed.ok).length+'/'+doms.length]],
-    actions: FREE ? [['Keep going','primary',keepGoing],['Start again','ghost',reset],['New puzzle','ghost',newFree]]
-                  : [['Keep going','primary',keepGoing],['Start again','ghost',reset]]});
-}
-function keepGoing(){
-  closeSheet(); failed=false; maxMistakes=mistakes+1;
-  updateStats(); save(); startTimer();
-}
 function reset(){
   clearGridSel(); deselect(false);
   closeSheet(); failed=false; mistakes=0; elapsed=0;
-  maxMistakes = /easy/i.test(P.difficulty||'Medium') ? 0 : 3;
+  maxMistakes = 0;
   board=P.initialBoard.map(r=>r.slice()); owner=board.map(r=>r.map(()=>-1));
   doms.forEach(d=>d.placed=null); notes=board_blank(); hl=0; shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
 }
@@ -717,15 +700,14 @@ function closeHow(){ $('how').hidden=true; store.set('domoku-how-seen',1); if(ho
 // ---------- save / restore ----------
 function save(){
   if(!P) return;
-  store.set(SAVE_KEY,{v:1,mistakes,lim:maxMistakes,elapsed:Math.floor(elapsed),done,failed,
+  store.set(SAVE_KEY,{v:1,mistakes,elapsed:Math.floor(elapsed),done,failed,
     sel, puzzle: FREE?P:undefined, notes: notes?notes.flat():undefined,
     placed:doms.filter(d=>d.placed).map(d=>({id:d.id,r:d.placed.r,c:d.placed.c,rot:d.placed.rot}))});
 }
 function restore(){
   const s=store.get(SAVE_KEY); if(!s||s.v!==1) return;
   mistakes=s.mistakes|0; elapsed=s.elapsed|0; done=!!s.done;
-  if(maxMistakes && s.lim>maxMistakes) maxMistakes=s.lim;     // they chose to keep going earlier
-  if(s.failed) reopenLose=true;                               // left at the out-of-mistakes popup
+  failed=false;   // older saves could be marked lost; there's no limit any more, so just carry on
   if(s.sel) sel=s.sel;
   if(Array.isArray(s.notes) && s.notes.length===81) notes=[...Array(9)].map((_,r)=>s.notes.slice(r*9,r*9+9));
   (s.placed||[]).forEach(p=>{ const d=doms.find(x=>x.id===p.id); if(!d) return; d.rot=p.rot; if(valid(p.r,p.c,d)) place(d,p.r,p.c,true); });
