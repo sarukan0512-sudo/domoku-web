@@ -9,6 +9,41 @@ const boardEl=$('board'), trayTop=$('trayTop'), trayOver=$('trayOver'), numbarEl
 const WIDE=matchMedia('(min-width:860px) and (min-aspect-ratio:1/1)');
 const rowMax=()=>WIDE.matches?6:7;
 
+// ---------- sound: tiny synthesised effects (Web Audio, no files). Browsers only allow audio
+// after the player has touched the page, and every sound here comes from a tap, so that's fine.
+const sfx=(()=>{
+  let ctx=null, on=true;
+  try{ on = localStorage.getItem('domoku-sound')!=='off'; }catch(e){}
+  const ac=()=>{ if(!ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; ctx=new C(); }
+                 if(ctx.state==='suspended') ctx.resume(); return ctx; };
+  function tone(freq,dur,{type='sine',vol=.18,at=0,slide=0}={}){
+    const c=ac(); if(!c) return; const t=c.currentTime+at;
+    const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(freq,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(freq*slide,t+dur);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.02);
+  }
+  function knock(freq,dur,vol,q=6,at=0){ // a short filtered noise burst: the "wood" in a domino click
+    const c=ac(); if(!c) return; const t=c.currentTime+at, n=Math.ceil(c.sampleRate*dur);
+    const buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+    s.buffer=buf; f.type='bandpass'; f.frequency.value=freq; f.Q.value=q; g.gain.value=vol;
+    s.connect(f).connect(g).connect(c.destination); s.start(t);
+  }
+  const SCALE=[0,523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98]; // C major pentatonic, one note per number
+  const play=fn=>{ if(on) try{ fn(); }catch(e){} };
+  return {
+    get on(){ return on; },
+    set(v){ on=!!v; try{ localStorage.setItem('domoku-sound', on?'on':'off'); }catch(e){} if(on) play(()=>tone(880,.08,{vol:.12})); },
+    tray:n=>play(()=>{ tone(SCALE[n]||660,.14,{type:'triangle',vol:.13}); }),
+    turn:()=>play(()=>{ knock(3200,.035,.5,4); tone(1400,.03,{type:'square',vol:.025}); }),
+    place:()=>play(()=>{ knock(1700,.06,.9,5); tone(190,.09,{vol:.22,slide:.7}); }),
+    wrong:()=>play(()=>{ knock(600,.08,.7,3); tone(140,.16,{type:'triangle',vol:.2,slide:.6}); }),
+    win:()=>play(()=>{ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.32,{type:'triangle',vol:.14,at:i*.11})); })
+  };
+})();
+
 // ---------- storage (best effort) ----------
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
              set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -114,7 +149,9 @@ function buildBoard(){
 }
 
 // ---------- rendering ----------
-function renderAll(){ renderBoard(); renderTray(); }
+function renderAll(){ renderBoard(); renderTray(); updateHint(); }
+// the help line under the buttons is only for getting started: gone once a domino is placed correctly
+function updateHint(){ const h=$('hint'); if(h) h.hidden = doms.some(d=>d.placed&&d.placed.ok); }
 // Autofill (levels only): every empty square shows the numbers that could still go there
 function fillNotes(){
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
@@ -136,7 +173,7 @@ function renderBoard(){
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
     const el=cells[r][c], v=board[r][c], o=owner[r][c], hn=hl;
     const nm = !v && notes ? notes[r][c] : 0;
-    if(nm){ let h='<span class="notes">'; for(let n=1;n<=9;n++) h+= (nm>>n)&1 ? `<i${n===hn?' class="on"':''}>${n}</i>` : '<i></i>'; el.innerHTML=h+'</span>'; }
+    if(nm){ let h='<span class="notes">'; for(let n=1;n<=9;n++) h+= (nm>>n)&1 ? `<i${n===hn?' class="on"':''}><b>${n}</b></i>` : '<i></i>'; el.innerHTML=h+'</span>'; }
     else el.textContent=v||'';
     el.classList.toggle('given', v && o===-1);
     const d = o>=0 ? doms.find(x=>x.id===o) : null;
@@ -177,7 +214,7 @@ function buildNumbar(){
   const stop=()=>{ scrubbing=false; };
   numbarEl.addEventListener('pointerup',stop); numbarEl.addEventListener('pointercancel',stop);
 }
-function pick(n){ if(n===sel && hl===n) return; deselect(false); sel=n; hl=n; renderAll(); save(); }
+function pick(n){ if(n===sel && hl===n) return; if(n!==sel) sfx.tray(n); deselect(false); sel=n; hl=n; renderAll(); save(); }
 function renderNumbar(){
   numbarEl.querySelectorAll('button').forEach(b=>{
     const n=+b.dataset.n, c=countFor(n);
@@ -187,24 +224,32 @@ function renderNumbar(){
   });
 }
 function uprightRot(d,n,flat){ const first = d.v1===n; return flat ? (first?1:3) : (first?0:2); }
-const restRot = d => uprightRot(d, sel, !!d.trayFlat);   // how a domino sits in the house when not picked up
+const restRot = d => uprightRot(d, sel, !!d.trayFlat);   // how a domino sits in the house before it's turned
+// d.turns = clockwise quarter turns the player has given it in the house. They stay through pencil mode,
+// taps elsewhere and drags back to the house; they only reset when the player picks a different number.
+const rotN = (r,k) => { for(let i=0;i<((k%4)+4)%4;i++) r=(r+3)%4; return r; };
+const curRot = d => rotN(restRot(d), d.turns||0);
+const houseEl = d => document.querySelector(`#house .dm[data-id="${d.id}"]`);
+function domEl(d,rot){
+  const el=document.createElement('div'), [ia,ib]=halves(d,rot);
+  el.className='dm '+(rot%2?'h':'v'); el.dataset.id=d.id; el.innerHTML=`<i>${ia}</i><i>${ib}</i>`;
+  el.setAttribute('role','button'); el.setAttribute('aria-label',`Domino ${d.v1} and ${d.v2}`);
+  el.addEventListener('pointerdown',e=>startPress(e,d,false));
+  return el;
+}
 function renderTray(){
   if(sel && !countFor(sel) && !pencil) sel=nextDigit(sel);
   const list=doms.filter(d=>inHouse(d)&&(d.v1===sel||d.v2===sel))
     .sort((a,b)=>(a.v1===sel?a.v2:a.v1)-(b.v1===sel?b.v2:b.v1));
   // a new number picked: stand every domino up with that number on top (overflow lies flat, number on the left)
   const per=rowMax();
-  list.forEach((d,i)=>{ const f = !WIDE.matches && i>=per; if(f!==!!d.trayFlat){ d.trayFlat=f; if(d!==selD) d.rot=restRot(d); } });
-  if(shownFor!==sel){ list.forEach(d=>{ if(d!==selD) d.rot=restRot(d); }); shownFor=sel; }
+  if(shownFor!==sel){ doms.forEach(d=>{ d.turns=0; }); shownFor=sel; }   // new number: everything stands back up
+  list.forEach((d,i)=>{ const f = !WIDE.matches && i>=per; if(f!==!!d.trayFlat) d.trayFlat=f; if(d!==selD) d.rot=curRot(d); });
   if(selD && !list.includes(selD)) { selD=null; selEl=null; }
   trayTop.innerHTML=''; trayOver.innerHTML='';
   list.forEach((d,i)=>{
-    const el=document.createElement('div');
-    const idle=restRot(d), [ia,ib]=halves(d,idle);
-    el.className='dm '+(idle%2?'h':'v'); el.dataset.id=d.id; el.innerHTML=`<i>${ia}</i><i>${ib}</i>`;
+    const el=domEl(d, d===selD ? selBase : curRot(d));
     if(d===selD){ selEl=el; applyTurn(el,selAngle,true,false); }
-    el.setAttribute('role','button'); el.setAttribute('aria-label',`Domino ${d.v1} and ${d.v2}`);
-    el.addEventListener('pointerdown',e=>startPress(e,d,false));
     (i<per?trayTop:trayOver).appendChild(el);
   });
   if(!list.length && !done){ trayTop.innerHTML = sel && doms.filter(d=>d.v1===sel||d.v2===sel).every(d=>d.placed&&d.placed.ok)
@@ -265,7 +310,7 @@ function beginDrag(){
     press.grab={x:gx,y:gy}; press.home={r:r0,c:c0,rot:rot0};
     board[r0][c0]=0; board[r0+dr0][c0+dc0]=0; owner[r0][c0]=-1; owner[r0+dr0][c0+dc0]=-1;
     d.rot=rot; d.placed=null; renderBoard();
-  } else press.src.classList.add('lifted');
+  } else { if(!press.src.isConnected) press.src=houseEl(d)||press.src; press.src.classList.add('lifted'); }
   const s=boardEl.getBoundingClientRect().width/9, [a,b,dr]=halves(d);
   const el=document.createElement('div'); el.className='drag';
   el.style.width=(dr?s:2*s)+'px'; el.style.height=(dr?2*s:s)+'px';
@@ -366,33 +411,41 @@ function onUp(){
 // tap turns it again. It floats over its neighbours instead of pushing them aside, and its
 // numbers counter-rotate so they always read upright. Tap anywhere else (another domino,
 // an empty cell, the background) and it turns back to its resting spot the short way round.
-let selD=null, selEl=null, selAngle=0;
+let selD=null, selEl=null, selAngle=0, selBase=0;
 const EASE='cubic-bezier(.25,1,.5,1)'; // ease-out-quart, 0.28s like the app
+// The shadow always falls straight down: the tile is turned with CSS, so its shadow offset is
+// counter-turned to match (otherwise a sideways domino would have its shadow on its side).
+function downShadow(angle,dist,blur,color){
+  const a=angle*Math.PI/180, x=(dist*Math.sin(a)).toFixed(2), y=(dist*Math.cos(a)).toFixed(2);
+  return `${x}px ${y}px ${blur}px ${color}`;
+}
 function applyTurn(el,angle,selected,animate){
-  const t = animate ? `transform .28s ${EASE}` : 'none';
+  const t = animate ? `transform .28s ${EASE}, box-shadow .28s ${EASE}` : 'none';
   el.style.transition=t;
   el.style.transform=`translateY(${selected?-5:0}px) scale(${selected?1.08:1}) rotate(${angle}deg)`;
+  el.style.boxShadow = angle%360===0 && !selected ? '' :
+    selected ? `0 0 0 2px var(--maroon), ${downShadow(angle,8,16,'rgba(0,0,0,.18)')}` : downShadow(angle,3,0,'var(--tile-edge)');
   el.classList.toggle('sel',!!selected);
-  el.querySelectorAll('i').forEach(n=>{ n.style.transition=t; n.style.transform=`rotate(${-angle}deg)`; });
+  el.querySelectorAll('i').forEach(n=>{ n.style.transition=animate?`transform .28s ${EASE}`:'none'; n.style.transform=`rotate(${-angle}deg)`; });
 }
 function tapDomino(d,el){
-  if(selD!==d){ deselect(true); selD=d; selEl=el; selAngle=0; }
+  if(!el||!el.isConnected) el=houseEl(d)||el;
+  if(selD!==d){ deselect(true); selD=d; selEl=el; selAngle=0; selBase=curRot(d); }
   selAngle+=90;
-  const idle=restRot(d);
-  let r=idle; for(let k=0;k<(selAngle/90)%4;k++) r=(r+3)%4; // clockwise quarter turns
-  d.rot=r;
+  d.turns=((d.turns||0)+1)%4;      // clockwise quarter turn, kept until the number changes
+  d.rot=curRot(d);
   applyTurn(el,selAngle,true,true);
-  haptic(5);
+  sfx.turn(); haptic(5);
 }
 function deselect(animate){
   if(!selD) return;
-  const d=selD, el=selEl; selD=null; selEl=null;
-  d.rot=restRot(d);
-  if(!el||!el.isConnected||!animate){ if(el) applyTurn(el,0,false,false); return; }
-  const m=((selAngle%360)+360)%360, back = m<=180 ? -m : 360-m;  // shortest way home
-  applyTurn(el,selAngle+back,false,true);
-  setTimeout(()=>{ if(el.isConnected&&el!==selEl){ applyTurn(el,0,false,false);
- } },290);
+  const d=selD, el=selEl, angle=selAngle; selD=null; selEl=null;
+  d.rot=curRot(d);                  // it stays the way it was turned
+  if(!el||!el.isConnected) return;
+  if(!animate){ el.replaceWith(domEl(d,d.rot)); return; }
+  // settle back down (keeping the turn), then swap in a tile that's laid out that way round
+  applyTurn(el,angle,false,true);
+  setTimeout(()=>{ if(el.isConnected && el!==selEl && d!==selD && !d.placed && !(press&&press.d===d)) el.replaceWith(domEl(d,curRot(d))); },290);
 }
 // phone <-> desktop (rotating a tablet, resizing a window): re-lay the house
 (WIDE.addEventListener?WIDE.addEventListener('change',()=>{ deselect(false); if(P) renderTray(); }):0);
@@ -412,7 +465,7 @@ function onCancel(){ const p=press; endPress(); if(p&&p.dragging) renderAll(); }
 let gsel=null; // {d, el, pr, pc, pv, or, oc, ov, angle}
 function tapGrid(d){
   if(done||failed||!d.placed||d.placed.ok) return;
-  if(gsel && gsel.d===d){ gsel.angle+=90; turnGrid(true); haptic(5); return; }
+  if(gsel && gsel.d===d){ gsel.angle+=90; turnGrid(true); sfx.turn(); haptic(5); return; }
   if(gsel) commitGrid();
   deselect(true);
   const {r,c,rot}=d.placed, [a,b,dr,dc]=halves(d,rot);
@@ -482,6 +535,7 @@ function commitGrid(){
   d.rot=spot.rot; place(d,spot.r,spot.c,true);
   renderAll();
   if(d.placed.ok){
+    sfx.place();
     seat(d,spot.r,spot.c);
     const [, , dr3, dc3]=halves(d,spot.rot);
     setTimeout(()=>celebrate([[spot.r,spot.c],[spot.r+dr3,spot.c+dc3]]),420);
@@ -543,11 +597,12 @@ function place(d,r,c,silent){
   if(silent) return;
   renderAll();
   if(ok){
+    sfx.place();
     seat(d,r,c);
     setTimeout(()=>celebrate([[r,c],[r2,c2]]),420);
     if(doms.every(x=>x.placed&&x.placed.ok)) return win();
   } else {
-    mistakes++; updateStats(); haptic([20,40,20]);
+    mistakes++; updateStats(); sfx.wrong(); haptic([20,40,20]);
     boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
   }
   save();
@@ -566,6 +621,7 @@ function win(){
   done=true; stopTimer(); save();
   for(let r=0;r<9;r++)for(let c=0;c<9;c++) setTimeout(()=>{cells[r][c].classList.add('win')},(r+c)*45);
   haptic([15,60,25]);
+  setTimeout(()=>sfx.win(),450);
   setTimeout(()=>showWin(false),1300);
 }
 function reset(){
@@ -638,7 +694,7 @@ function bindBoard(){
     if(v){
       // tap a number on the grid: highlight every copy of it (tap again to clear)
       if(hl===v){ hl=0; }
-      else { if(countFor(v) && v!==sel){ deselect(false); sel=v; } hl=v; }
+      else { if(countFor(v) && v!==sel){ deselect(false); sel=v; sfx.tray(v); } hl=v; }
       renderAll(); haptic(4); save(); return;
     }
     if(pencil && sel){ notes[r][c]^=(1<<sel); renderBoard(); haptic(4); save(); return; }
@@ -653,8 +709,10 @@ function bindBoard(){
   const pb=$('pencilBtn');
   pb.addEventListener('click',()=>setPencil(!pencil));
   if(FREE){ const ab=$('autoBtn'); ab.hidden=false; ab.addEventListener('click',askAutofill); }
-  $('howBtn').addEventListener('click',openHow);
   $('howBtn2').addEventListener('click',openHow);
+  const sb=$('soundBtn');
+  const syncSound=()=>{ sb.setAttribute('aria-pressed',sfx.on?'true':'false'); sb.setAttribute('aria-label',sfx.on?'Sound on':'Sound off'); sb.classList.toggle('muted',!sfx.on); };
+  sb.addEventListener('click',()=>{ sfx.set(!sfx.on); syncSound(); }); syncSound();
   $('howClose').addEventListener('click',closeHow);
   $('how').addEventListener('click',e=>{ if(e.target===$('how')) closeHow(); });
   document.addEventListener('keydown',e=>{
