@@ -9,41 +9,6 @@ const boardEl=$('board'), trayTop=$('trayTop'), trayOver=$('trayOver'), numbarEl
 const WIDE=matchMedia('(min-width:860px) and (min-aspect-ratio:1/1)');
 const rowMax=()=>WIDE.matches?6:7;
 
-// ---------- sound: tiny synthesised effects (Web Audio, no files). Browsers only allow audio
-// after the player has touched the page, and every sound here comes from a tap, so that's fine.
-const sfx=(()=>{
-  let ctx=null, on=true;
-  try{ on = localStorage.getItem('domoku-sound')!=='off'; }catch(e){}
-  const ac=()=>{ if(!ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; ctx=new C(); }
-                 if(ctx.state==='suspended') ctx.resume(); return ctx; };
-  function tone(freq,dur,{type='sine',vol=.18,at=0,slide=0}={}){
-    const c=ac(); if(!c) return; const t=c.currentTime+at;
-    const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(freq,t);
-    if(slide) o.frequency.exponentialRampToValueAtTime(freq*slide,t+dur);
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.02);
-  }
-  function knock(freq,dur,vol,q=6,at=0){ // a short filtered noise burst: the "wood" in a domino click
-    const c=ac(); if(!c) return; const t=c.currentTime+at, n=Math.ceil(c.sampleRate*dur);
-    const buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
-    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
-    const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
-    s.buffer=buf; f.type='bandpass'; f.frequency.value=freq; f.Q.value=q; g.gain.value=vol;
-    s.connect(f).connect(g).connect(c.destination); s.start(t);
-  }
-  const SCALE=[0,523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98]; // C major pentatonic, one note per number
-  const play=fn=>{ if(on) try{ fn(); }catch(e){} };
-  return {
-    get on(){ return on; },
-    set(v){ on=!!v; try{ localStorage.setItem('domoku-sound', on?'on':'off'); }catch(e){} if(on) play(()=>tone(880,.08,{vol:.12})); },
-    tray:n=>play(()=>{ tone(SCALE[n]||660,.14,{type:'triangle',vol:.13}); }),
-    turn:()=>play(()=>{ knock(3200,.035,.5,4); tone(1400,.03,{type:'square',vol:.025}); }),
-    place:()=>play(()=>{ knock(1700,.06,.9,5); tone(190,.09,{vol:.22,slide:.7}); }),
-    wrong:()=>play(()=>{ knock(600,.08,.7,3); tone(140,.16,{type:'triangle',vol:.2,slide:.6}); }),
-    win:()=>play(()=>{ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.32,{type:'triangle',vol:.14,at:i*.11})); })
-  };
-})();
-
 // ---------- storage (best effort) ----------
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
              set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -214,7 +179,7 @@ function buildNumbar(){
   const stop=()=>{ scrubbing=false; };
   numbarEl.addEventListener('pointerup',stop); numbarEl.addEventListener('pointercancel',stop);
 }
-function pick(n){ if(n===sel && hl===n) return; if(n!==sel) sfx.tray(n); deselect(false); sel=n; hl=n; renderAll(); save(); }
+function pick(n){ if(n===sel && hl===n) return; deselect(false); sel=n; hl=n; renderAll(); save(); }
 function renderNumbar(){
   numbarEl.querySelectorAll('button').forEach(b=>{
     const n=+b.dataset.n, c=countFor(n);
@@ -435,7 +400,7 @@ function tapDomino(d,el){
   d.turns=((d.turns||0)+1)%4;      // clockwise quarter turn, kept until the number changes
   d.rot=curRot(d);
   applyTurn(el,selAngle,true,true);
-  sfx.turn(); haptic(5);
+  haptic(5);
 }
 function deselect(animate){
   if(!selD) return;
@@ -465,7 +430,7 @@ function onCancel(){ const p=press; endPress(); if(p&&p.dragging) renderAll(); }
 let gsel=null; // {d, el, pr, pc, pv, or, oc, ov, angle}
 function tapGrid(d){
   if(done||failed||!d.placed||d.placed.ok) return;
-  if(gsel && gsel.d===d){ gsel.angle+=90; turnGrid(true); sfx.turn(); haptic(5); return; }
+  if(gsel && gsel.d===d){ gsel.angle+=90; turnGrid(true); haptic(5); return; }
   if(gsel) commitGrid();
   deselect(true);
   const {r,c,rot}=d.placed, [a,b,dr,dc]=halves(d,rot);
@@ -535,7 +500,6 @@ function commitGrid(){
   d.rot=spot.rot; place(d,spot.r,spot.c,true);
   renderAll();
   if(d.placed.ok){
-    sfx.place();
     seat(d,spot.r,spot.c);
     const [, , dr3, dc3]=halves(d,spot.rot);
     setTimeout(()=>celebrate([[spot.r,spot.c],[spot.r+dr3,spot.c+dc3]]),420);
@@ -597,12 +561,11 @@ function place(d,r,c,silent){
   if(silent) return;
   renderAll();
   if(ok){
-    sfx.place();
     seat(d,r,c);
     setTimeout(()=>celebrate([[r,c],[r2,c2]]),420);
     if(doms.every(x=>x.placed&&x.placed.ok)) return win();
   } else {
-    mistakes++; updateStats(); sfx.wrong(); haptic([20,40,20]);
+    mistakes++; updateStats(); haptic([20,40,20]);
     boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
   }
   save();
@@ -621,7 +584,6 @@ function win(){
   done=true; stopTimer(); save();
   for(let r=0;r<9;r++)for(let c=0;c<9;c++) setTimeout(()=>{cells[r][c].classList.add('win')},(r+c)*45);
   haptic([15,60,25]);
-  setTimeout(()=>sfx.win(),450);
   setTimeout(()=>showWin(false),1300);
 }
 function reset(){
@@ -694,7 +656,7 @@ function bindBoard(){
     if(v){
       // tap a number on the grid: highlight every copy of it (tap again to clear)
       if(hl===v){ hl=0; }
-      else { if(countFor(v) && v!==sel){ deselect(false); sel=v; sfx.tray(v); } hl=v; }
+      else { if(countFor(v) && v!==sel){ deselect(false); sel=v; } hl=v; }
       renderAll(); haptic(4); save(); return;
     }
     if(pencil && sel){ notes[r][c]^=(1<<sel); renderBoard(); haptic(4); save(); return; }
@@ -710,9 +672,6 @@ function bindBoard(){
   pb.addEventListener('click',()=>setPencil(!pencil));
   if(FREE){ const ab=$('autoBtn'); ab.hidden=false; ab.addEventListener('click',askAutofill); }
   $('howBtn2').addEventListener('click',openHow);
-  const sb=$('soundBtn');
-  const syncSound=()=>{ sb.setAttribute('aria-pressed',sfx.on?'true':'false'); sb.setAttribute('aria-label',sfx.on?'Sound on':'Sound off'); sb.classList.toggle('muted',!sfx.on); };
-  sb.addEventListener('click',()=>{ sfx.set(!sfx.on); syncSound(); }); syncSound();
   $('howClose').addEventListener('click',closeHow);
   $('how').addEventListener('click',e=>{ if(e.target===$('how')) closeHow(); });
   document.addEventListener('keydown',e=>{
