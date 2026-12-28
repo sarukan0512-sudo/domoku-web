@@ -660,7 +660,7 @@ function paintPicked(){
     el.classList.toggle('pk',on);
     if(!on) continue;
     // one outline around each joined group: only draw the sides that don't touch another selected square
-    const edge=(rr,cc)=> rr<0||cc<0||rr>8||cc>8||!picked.has(rr*9+cc) ? '2.5px' : '0px';
+    const edge=(rr,cc)=> rr<0||cc<0||rr>8||cc>8||!picked.has(rr*9+cc) ? '3.5px' : '0px';
     el.style.setProperty('--pt',edge(r-1,c)); el.style.setProperty('--pr',edge(r,c+1));
     el.style.setProperty('--pb',edge(r+1,c)); el.style.setProperty('--pl',edge(r,c-1));
     // inside corners (an L-shape): both sides join on but the diagonal square doesn't, so fill that corner
