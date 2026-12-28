@@ -202,3 +202,18 @@ body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mi
 /* pencil notes: centre each digit inside its circle by its actual glyph shape, not the font's line box
    (the line box sits the digits a little high). Browsers without text-box keep the old look. */
 .notes i b{display:block;font:inherit;line-height:1;text-box:trim-both cap alphabetic}
+/* selected squares: a maroon outline around each joined group, with a faint tint */
+.cell.pk::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:color-mix(in srgb,var(--maroon) 9%,transparent);
+  box-shadow:inset 0 var(--pt,0px) 0 0 var(--maroon), inset calc(var(--pr,0px) * -1) 0 0 0 var(--maroon),
+             inset 0 calc(var(--pb,0px) * -1) 0 0 var(--maroon), inset var(--pl,0px) 0 0 0 var(--maroon)}
+.board{user-select:none;-webkit-user-select:none}
+/* desktop pencil with squares selected: the number bar matches the Pencil button (maroon, white numbers) */
+body.pknotes .numbar{background:var(--maroon);border-color:var(--maroon);transition:background .15s,border-color .15s}
+body.pknotes .numbar button{color:#fff}
+body.pknotes .numbar button:disabled{opacity:1}
+body.pknotes .numbar button[aria-selected="true"]{border-color:#fff;color:#fff}
+body.pknotes .numbar button small{color:rgba(255,255,255,.75)}
+body.pknotes .numbar button.has{background:rgba(255,255,255,.22)}
+body.pknotes .numbar button:hover{background:rgba(255,255,255,.14)}
+body.pknotes .numbar button.has:hover{background:rgba(255,255,255,.3)}

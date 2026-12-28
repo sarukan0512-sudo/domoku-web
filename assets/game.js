@@ -36,6 +36,8 @@ let cells=[], tick=null, lastT=0;
 let sel=0, shownFor=-1;   // the house: which number is picked, and which number the tray rotations were last set for
 let hl=0;                 // the highlighted number (picked in the bar or tapped on the grid); 0 = none
 let pencil=false, notes=null; // pencil mode, and notes[r][c] = bitmask of noted numbers (bit n = number n)
+// Selected squares (outlined). Desktop: click, drag to grab many, Shift to add more. Phones: one at a time.
+let picked=new Set(), pickByMouse=false, msel=null, skipClick=false;
 const SAVE_KEY = FREE ? 'domoku-web-free-'+LEVEL : 'domoku-web-'+today;
 
 function halves(d,rot){ // [first value, second value, dr, dc]
@@ -174,7 +176,8 @@ function buildNumbar(){
       if(x>=r.left&&x<r.right){ const n=+b.dataset.n; if(!b.disabled&&n!==sel){ pick(n); haptic(4); } return; }
     }
   };
-  numbarEl.addEventListener('pointerdown',e=>{ if(done||failed) return; e.preventDefault(); scrubbing=true; try{numbarEl.setPointerCapture(e.pointerId)}catch(_){} pickAt(e.clientX); });
+  numbarEl.addEventListener('pointerdown',e=>{ if(done||failed) return; e.preventDefault();
+    if(noteMode()){ const b=e.target.closest&&e.target.closest('button'); if(b) noteSelection(+b.dataset.n); return; } scrubbing=true; try{numbarEl.setPointerCapture(e.pointerId)}catch(_){} pickAt(e.clientX); });
   numbarEl.addEventListener('pointermove',e=>{ if(scrubbing) pickAt(e.clientX); });
   const stop=()=>{ scrubbing=false; };
   numbarEl.addEventListener('pointerup',stop); numbarEl.addEventListener('pointercancel',stop);
@@ -187,6 +190,10 @@ function renderNumbar(){
     b.querySelector('small').textContent = c>1 ? c : '';
     b.setAttribute('aria-label', `${n}: ${c} domino${c===1?'':'es'} left`);
   });
+  const nm=noteMode(); document.body.classList.toggle('pknotes',nm);
+  const empt=nm?pickedEmpty():[];
+  numbarEl.querySelectorAll('button').forEach(b=>{ const bit=1<<+b.dataset.n;
+    b.classList.toggle('has', nm && empt.every(k=>notes[k/9|0][k%9]&bit)); });
 }
 function uprightRot(d,n,flat){ const first = d.v1===n; return flat ? (first?1:3) : (first?0:2); }
 const restRot = d => uprightRot(d, sel, !!d.trayFlat);   // how a domino sits in the house before it's turned
@@ -591,7 +598,7 @@ function reset(){
   closeSheet(); failed=false; mistakes=0; elapsed=0;
   maxMistakes = 0;
   board=P.initialBoard.map(r=>r.slice()); owner=board.map(r=>r.map(()=>-1));
-  doms.forEach(d=>d.placed=null); notes=board_blank(); hl=0; shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
+  doms.forEach(d=>d.placed=null); notes=board_blank(); hl=0; picked.clear(); paintPicked(); shownFor=-1; sel=nextDigit(1); renderAll(); updateStats(); save(); startTimer();
 }
 
 // ---------- end sheets ----------
@@ -643,10 +650,82 @@ function clearPeers(r,c,v){
   const bit=1<<v, br=r-r%3, bc=c-c%3;
   for(let i=0;i<9;i++){ notes[r][i]&=~bit; notes[i][c]&=~bit; notes[br+(i/3|0)][bc+i%3]&=~bit; }
 }
+// ---------- selecting squares ----------
+const pickedEmpty=()=>[...picked].filter(k=>!board[k/9|0][k%9]);
+// desktop + pencil + something selected: the number bar turns maroon and writes notes into the selection
+const noteMode=()=>pencil && pickByMouse && pickedEmpty().length>0;
+function paintPicked(){
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const el=cells[r][c], on=picked.has(r*9+c);
+    el.classList.toggle('pk',on);
+    if(!on) continue;
+    // one outline around each joined group: only draw the sides that don't touch another selected square
+    const edge=(rr,cc)=> rr<0||cc<0||rr>8||cc>8||!picked.has(rr*9+cc) ? '2.5px' : '0px';
+    el.style.setProperty('--pt',edge(r-1,c)); el.style.setProperty('--pr',edge(r,c+1));
+    el.style.setProperty('--pb',edge(r+1,c)); el.style.setProperty('--pl',edge(r,c-1));
+  }
+  renderNumbar();
+}
+function clearPicked(){ if(!picked.size) return; picked.clear(); paintPicked(); }
+function cellAt(x,y){
+  const br=boardEl.getBoundingClientRect(), cell=br.width/9;
+  const c=Math.floor((x-br.left)/cell), r=Math.floor((y-br.top)/cell);
+  return (r<0||c<0||r>8||c>8) ? null : {r,c};
+}
+// Dragging: a square joins only when the pointer passes near its middle, so a diagonal drag
+// takes the diagonal squares and skips the ones it only clips at the corners.
+function sweep(x0,y0,x1,y1){
+  const br=boardEl.getBoundingClientRect(), cell=br.width/9, R=cell*0.42;
+  const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/(cell*0.12)));
+  let added=false;
+  for(let i=1;i<=n;i++){
+    const x=x0+(x1-x0)*i/n, y=y0+(y1-y0)*i/n, h=cellAt(x,y); if(!h) continue;
+    const cx=br.left+(h.c+.5)*cell, cy=br.top+(h.r+.5)*cell, k=h.r*9+h.c;
+    if(Math.hypot(x-cx,y-cy)<=R && !picked.has(k)){ picked.add(k); added=true; }
+  }
+  return added;
+}
+function noteSelection(n){
+  const empt=pickedEmpty(); if(!empt.length) return;
+  const bit=1<<n, all=empt.every(k=>notes[k/9|0][k%9]&bit);
+  empt.forEach(k=>{ const r=k/9|0, c=k%9; notes[r][c] = all ? notes[r][c]&~bit : notes[r][c]|bit; });
+  if(n!==sel){ deselect(false); sel=n; }
+  hl=n; renderAll(); haptic(4); save();
+}
 let boardBound=false;
 function bindBoard(){
   if(boardBound) return; boardBound=true;
+  boardEl.addEventListener('pointerdown',e=>{
+    if(done||failed||press) return;
+    if(e.target.closest && e.target.closest('.pd,.gsel')) return;
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    const h=cellAt(e.clientX,e.clientY); if(!h) return;
+    const k=h.r*9+h.c;
+    pickByMouse = e.pointerType==='mouse';
+    if(!pickByMouse){ picked=new Set([k]); paintPicked(); return; }   // phones: one square at a time
+    // Shift keeps what's already selected (and a Shift-click on a selected square takes it off)
+    const had=picked.has(k);
+    if(!e.shiftKey) picked=new Set();
+    picked.add(k);
+    msel={pid:e.pointerId, x:e.clientX, y:e.clientY, k, shift:e.shiftKey, had, moved:false};
+    try{ boardEl.setPointerCapture(e.pointerId); }catch(_){}
+    paintPicked();
+  });
+  boardEl.addEventListener('pointermove',e=>{
+    if(!msel||e.pointerId!==msel.pid) return;
+    if(sweep(msel.x,msel.y,e.clientX,e.clientY)){ msel.moved=true; paintPicked(); }
+    else if(!msel.moved){ const h=cellAt(e.clientX,e.clientY); if(h && h.r*9+h.c!==msel.k) msel.moved=true; }
+    msel.x=e.clientX; msel.y=e.clientY;
+  });
+  const endSel=e=>{
+    if(!msel||e.pointerId!==msel.pid) return;
+    const m=msel; msel=null;
+    if(m.moved){ skipClick=true; return; }          // a drag: don't also treat it as a tap
+    if(m.shift && m.had){ picked.delete(m.k); paintPicked(); skipClick=true; }
+  };
+  boardEl.addEventListener('pointerup',endSel); boardEl.addEventListener('pointercancel',endSel);
   boardEl.addEventListener('click',e=>{
+    if(skipClick){ skipClick=false; return; }
     if(done||failed||press) return;
     if(e.target.closest && e.target.closest('.pd,.gsel')) return;
     const br=boardEl.getBoundingClientRect(), cell=br.width/9;
@@ -659,9 +738,14 @@ function bindBoard(){
       else { if(countFor(v) && v!==sel){ deselect(false); sel=v; } hl=v; }
       renderAll(); haptic(4); save(); return;
     }
-    if(pencil && sel){ notes[r][c]^=(1<<sel); renderBoard(); haptic(4); save(); return; }
+    if(pencil && sel && !pickByMouse){ notes[r][c]^=(1<<sel); renderBoard(); haptic(4); save(); return; }
     if(hl){ hl=0; renderBoard(); }
   });
+  document.addEventListener('pointerdown',e=>{
+    if(!picked.size || !e.target.closest) return;
+    if(e.target.closest('#board,#numbar,.tools,.sheet,.gsel')) return;
+    clearPicked();
+  },true);
   // tap anywhere that isn't the grid, the number bar or the house: the highlight goes away
   document.addEventListener('click',e=>{
     if(!hl || !e.target.closest) return;
@@ -675,9 +759,11 @@ function bindBoard(){
   $('howClose').addEventListener('click',closeHow);
   $('how').addEventListener('click',e=>{ if(e.target===$('how')) closeHow(); });
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape' && !$('how').hidden) closeHow();
+    if(e.key==='Escape'){ if(!$('how').hidden) closeHow(); else clearPicked(); }
     if(e.target && /input|textarea/i.test(e.target.tagName)) return;
-    if(/^[1-9]$/.test(e.key) && !done && !failed){ const n=+e.key; if(countFor(n)||pencil) pick(n); }
+    const dk=(e.code||'').match(/^(?:Digit|Numpad)([1-9])$/), key=dk?dk[1]:e.key;   // Shift+number still reads as the number
+    if(/^[1-9]$/.test(key) && !done && !failed){ const n=+key;
+      if(noteMode()) noteSelection(n); else if(countFor(n)||pencil) pick(n); }
     if((e.key==='p'||e.key==='P') && !done && !failed) setPencil(!pencil);
   });
 }
@@ -685,7 +771,9 @@ function setPencil(on){
   pencil=on;
   const pb=$('pencilBtn'); pb.setAttribute('aria-pressed',on?'true':'false'); pb.querySelector('span').textContent=on?'On':'Off';
   document.body.classList.toggle('pencil',on);
-  $('hint').textContent = on ? 'Pencil is on: pick a number, then tap empty squares to note it. Tap again to remove.'
+  const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+  $('hint').textContent = on ? (fine ? 'Pencil is on: select squares (drag across them, Shift to add more), then pick a number to note it. Pick it again to remove.'
+                                     : 'Pencil is on: pick a number, then tap empty squares to note it. Tap again to remove.')
                              : 'Pick a number, then drag a domino onto two empty squares. Tap a domino to turn it.';
   if(!on && sel && !countFor(sel)) sel=nextDigit(sel);
   renderAll();
