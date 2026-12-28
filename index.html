@@ -67,6 +67,24 @@
 .diffs{display:grid;gap:8px;width:100%}
 .diffs a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--cell);border:1.5px solid var(--line);text-decoration:none;font-weight:800;color:var(--ink);transition:border-color .12s,transform .12s}
 .diffs a:hover{border-color:var(--maroon);transform:translateY(-1px)}
+.drow{display:flex;gap:6px;min-width:0}
+.drow a{flex:1;min-width:0}
+.redo{flex:none;width:42px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:12px;background:var(--cell);border:1.5px solid var(--line);color:var(--muted);cursor:pointer;transition:border-color .12s,color .12s,transform .12s}
+.redo:hover{border-color:var(--maroon);color:var(--maroon)}
+.redo:active{transform:scale(.95)}
+.redo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:440px){.drow{gap:5px}.redo{width:32px;border-radius:10px}.redo svg{width:15px;height:15px}.drow a{padding:9px 8px;gap:5px;font-size:.9rem}}
+@media (max-width:370px){.drow a{justify-content:center}.drow .pp{display:none}}
+.newgame{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px max(20px,env(safe-area-inset-left,0px));background:rgba(43,24,20,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.newgame[hidden]{display:none}
+.newgame-card{width:min(340px,100%);background:var(--screen,#fffaf2);border:1px solid var(--line);border-radius:22px;padding:24px 20px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.22);animation:ngpop .22s cubic-bezier(.25,1,.5,1)}
+@keyframes ngpop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.newgame-badge{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--maroon) 10%,transparent)}
+.newgame-badge svg{width:28px;height:28px;fill:none;stroke:var(--maroon);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.newgame-card h2{margin:0 0 6px;font-size:1.3rem;color:var(--ink)}
+.newgame-card p{margin:0 0 18px;color:var(--muted);font-weight:600;font-size:.92rem;text-wrap:balance}
+.newgame-actions{display:grid;gap:8px}
+.newgame-actions .btn{width:100%}
 .pp{display:inline-grid;grid-template-columns:repeat(3,4px);grid-template-rows:repeat(3,4px);gap:2px;padding:3px;border:1.5px solid var(--tile-edge);border-radius:5px;background:var(--tile)}
 .pp b{width:4px;height:4px;border-radius:50%;background:var(--maroon)}
 .pp b.off{background:transparent}
@@ -286,10 +304,10 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
       <div class="pick levels">
         <span class="pick-tag">Play a level</span>
         <div class="diffs">
-          <a href="/play/?level=easy"><span>Easy</span><i class="pp" data-n="1"></i></a>
-          <a href="/play/?level=medium"><span>Medium</span><i class="pp" data-n="2"></i></a>
-          <a href="/play/?level=hard"><span>Hard</span><i class="pp" data-n="3"></i></a>
-          <a href="/play/?level=expert"><span>Expert</span><i class="pp" data-n="4"></i></a>
+          <div class="drow"><a href="/play/?level=easy"><span>Easy</span><i class="pp" data-n="1"></i></a><button type="button" class="redo" data-level="easy" aria-label="Start a new Easy game" title="New Easy game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div>
+          <div class="drow"><a href="/play/?level=medium"><span>Medium</span><i class="pp" data-n="2"></i></a><button type="button" class="redo" data-level="medium" aria-label="Start a new Medium game" title="New Medium game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div>
+          <div class="drow"><a href="/play/?level=hard"><span>Hard</span><i class="pp" data-n="3"></i></a><button type="button" class="redo" data-level="hard" aria-label="Start a new Hard game" title="New Hard game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div>
+          <div class="drow"><a href="/play/?level=expert"><span>Expert</span><i class="pp" data-n="4"></i></a><button type="button" class="redo" data-level="expert" aria-label="Start a new Expert game" title="New Expert game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div>
         </div>
         <span class="pick-note">A fresh puzzle every time.</span>
       </div>
@@ -405,6 +423,40 @@ footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   </nav>
 </div></footer>
 
+<div class="newgame" id="newgame" hidden>
+  <div class="newgame-card" role="dialog" aria-modal="true" aria-labelledby="ngTitle">
+    <div class="newgame-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></div>
+    <h2 id="ngTitle">New game?</h2>
+    <p id="ngText"></p>
+    <div class="newgame-actions">
+      <button type="button" class="btn btn-primary" id="ngYes">Start new game</button>
+      <button type="button" class="btn btn-ghost" id="ngNo">Cancel</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  // Refresh button next to each level: confirm, then throw away that level's saved game and start a fresh one
+  const ng=document.getElementById('newgame'); let ngLevel=null;
+  const inProgress=lv=>{ try{ const s=JSON.parse(localStorage.getItem('domoku-web-free-'+lv)); return !!(s&&s.puzzle&&!s.done); }catch(e){ return false; } };
+  document.querySelectorAll('.redo').forEach(b=>b.addEventListener('click',()=>{
+    ngLevel=b.dataset.level; const L=ngLevel[0].toUpperCase()+ngLevel.slice(1);
+    document.getElementById('ngTitle').textContent='New '+L+' game?';
+    document.getElementById('ngText').textContent = inProgress(ngLevel)
+      ? 'This replaces your '+L+' game in progress.' : 'Start a fresh '+L+' puzzle.';
+    ng.hidden=false; document.getElementById('ngYes').focus();
+  }));
+  const closeNg=()=>{ ng.hidden=true; ngLevel=null; };
+  document.getElementById('ngNo').addEventListener('click',closeNg);
+  ng.addEventListener('click',e=>{ if(e.target===ng) closeNg(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!ng.hidden) closeNg(); });
+  document.getElementById('ngYes').addEventListener('click',()=>{
+    if(!ngLevel) return;
+    try{ localStorage.removeItem('domoku-web-free-'+ngLevel); }catch(e){}
+    location.href='/play/?level='+ngLevel;
+  });
+})();
+</script>
 <script>
 (function(){
   // Today's date, UK time (the daily turns over at UK midnight)
