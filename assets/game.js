@@ -190,7 +190,7 @@ function renderNumbar(){
     b.querySelector('small').textContent = c>1 ? c : '';
     b.setAttribute('aria-label', `${n}: ${c} domino${c===1?'':'es'} left`);
   });
-  const nm=noteMode(); document.body.classList.toggle('pknotes',nm);
+  const nm=noteMode(); document.body.classList.toggle('pknotes',pencil);   // maroon bar = Pencil is on
   const empt=nm?pickedEmpty():[];
   numbarEl.querySelectorAll('button').forEach(b=>{ const bit=1<<+b.dataset.n;
     b.classList.toggle('has', nm && empt.every(k=>notes[k/9|0][k%9]&bit)); });
@@ -663,6 +663,11 @@ function paintPicked(){
     const edge=(rr,cc)=> rr<0||cc<0||rr>8||cc>8||!picked.has(rr*9+cc) ? '2.5px' : '0px';
     el.style.setProperty('--pt',edge(r-1,c)); el.style.setProperty('--pr',edge(r,c+1));
     el.style.setProperty('--pb',edge(r+1,c)); el.style.setProperty('--pl',edge(r,c-1));
+    // inside corners (an L-shape): both sides join on but the diagonal square doesn't, so fill that corner
+    const has=(rr,cc)=>rr>=0&&cc>=0&&rr<9&&cc<9&&picked.has(rr*9+cc);
+    const nook=(dr,dc)=> has(r+dr,c)&&has(r,c+dc)&&!has(r+dr,c+dc) ? 'var(--maroon)' : 'transparent';
+    el.style.setProperty('--ctl',nook(-1,-1)); el.style.setProperty('--ctr',nook(-1,1));
+    el.style.setProperty('--cbl',nook(1,-1)); el.style.setProperty('--cbr',nook(1,1));
   }
   renderNumbar();
 }
