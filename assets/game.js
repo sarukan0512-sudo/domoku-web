@@ -655,21 +655,55 @@ const pickedEmpty=()=>[...picked].filter(k=>!board[k/9|0][k%9]);
 // desktop + pencil + something selected: the number bar turns maroon and writes notes into the selection
 const noteMode=()=>pencil && pickByMouse && pickedEmpty().length>0;
 function paintPicked(){
-  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
-    const el=cells[r][c], on=picked.has(r*9+c);
-    el.classList.toggle('pk',on);
-    if(!on) continue;
-    // one outline around each joined group: only draw the sides that don't touch another selected square
-    const edge=(rr,cc)=> rr<0||cc<0||rr>8||cc>8||!picked.has(rr*9+cc) ? '3.5px' : '0px';
-    el.style.setProperty('--pt',edge(r-1,c)); el.style.setProperty('--pr',edge(r,c+1));
-    el.style.setProperty('--pb',edge(r+1,c)); el.style.setProperty('--pl',edge(r,c-1));
-    // inside corners (an L-shape): both sides join on but the diagonal square doesn't, so fill that corner
-    const has=(rr,cc)=>rr>=0&&cc>=0&&rr<9&&cc<9&&picked.has(rr*9+cc);
-    const nook=(dr,dc)=> has(r+dr,c)&&has(r,c+dc)&&!has(r+dr,c+dc) ? 'var(--maroon)' : 'transparent';
-    el.style.setProperty('--ctl',nook(-1,-1)); el.style.setProperty('--ctr',nook(-1,1));
-    el.style.setProperty('--cbl',nook(1,-1)); el.style.setProperty('--cbr',nook(1,1));
-  }
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++) cells[r][c].classList.toggle('pk',picked.has(r*9+c));
+  drawOutline();
   renderNumbar();
+}
+// The outline is one shape drawn over the grid, centred on the grid lines, so every side (top,
+// bottom, box borders, inside corners) sits on its line the same way.
+let outlineSvg=null;
+function drawOutline(){
+  if(!outlineSvg || !outlineSvg.isConnected){
+    outlineSvg=document.createElementNS('http://www.w3.org/2000/svg','svg'); outlineSvg.setAttribute('class','pkline');
+    boardEl.appendChild(outlineSvg);
+  }
+  if(!picked.size){ outlineSvg.innerHTML=''; return; }
+  const cs=boardEl.clientWidth/9, W=3.5;
+  // where each grid line's middle is: thin lines sit on the boundary, 3x3 borders (2px drawn inside the
+  // square before them, 0.5px after) are centred 0.75px earlier, and the outer edge tucks inside the frame
+  const pos=k=> k===0 ? W/2 : k===9 ? 9*cs-W/2 : k*cs-(k===3||k===6 ? .75 : 0);
+  const has=(r,c)=>r>=0&&c>=0&&r<9&&c<9&&picked.has(r*9+c);
+  // clockwise edges (inside on the right), keyed by their start corner
+  const out=new Map(), add=(a,b)=>{ const k=a.join(); if(!out.has(k)) out.set(k,[]); out.get(k).push(b); };
+  picked.forEach(k=>{ const r=k/9|0, c=k%9;
+    if(!has(r-1,c)) add([r,c],[r,c+1]);
+    if(!has(r,c+1)) add([r,c+1],[r+1,c+1]);
+    if(!has(r+1,c)) add([r+1,c+1],[r+1,c]);
+    if(!has(r,c-1)) add([r+1,c],[r,c]);
+  });
+  let d='';
+  const take=(k,prev)=>{ const list=out.get(k); if(!list||!list.length) return null;
+    let i=0;
+    if(list.length>1 && prev){ // two shapes touching only at a corner: turn right so each closes on itself
+      const [pr,pc]=prev, [r,c]=k.split(',').map(Number);
+      const dir=[r-pr,c-pc], right=[dir[1],-dir[0]];
+      i=Math.max(0,list.findIndex(b=>b[0]-r===right[0]&&b[1]-c===right[1]));
+    }
+    const b=list.splice(i,1)[0]; if(!list.length) out.delete(k); return b; };
+  while(out.size){
+    const k0=out.keys().next().value; let cur=k0.split(',').map(Number), prev=null;
+    const pts=[cur];
+    for(let guard=0;guard<400;guard++){
+      const nxt=take(cur.join(),prev); if(!nxt) break;
+      prev=cur; cur=nxt; if(cur.join()===k0) break; pts.push(cur);
+    }
+    // keep only the corners
+    const corners=pts.filter((p,i)=>{ const a=pts[(i-1+pts.length)%pts.length], b=pts[(i+1)%pts.length];
+      return (p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0])!==0; });
+    d+='M'+corners.map(([r,c])=>pos(c).toFixed(2)+' '+pos(r).toFixed(2)).join('L')+'Z';
+  }
+  outlineSvg.setAttribute('viewBox',`0 0 ${9*cs} ${9*cs}`);
+  outlineSvg.innerHTML=`<path d="${d}" fill="none" stroke="var(--maroon)" stroke-width="${W}" stroke-linejoin="miter"/>`;
 }
 function clearPicked(){ if(!picked.size) return; picked.clear(); paintPicked(); }
 function cellAt(x,y){
@@ -825,7 +859,7 @@ function restore(){
 
 window.addEventListener('resize',()=>{
   if(!P) return;
-  renderBoard();
+  renderBoard(); drawOutline();
   if(gsel){ const d=gsel.d, a=gsel.angle; clearGridSel(); tapGrid(d); if(gsel){ gsel.angle=a; turnGrid(false,true); } }
 });
 boot();

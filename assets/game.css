@@ -203,15 +203,8 @@ body.pencil .cell:not(.given):not(.placed):not(.wrong):hover{background:color-mi
    (the line box sits the digits a little high). Browsers without text-box keep the old look. */
 .notes i b{display:block;font:inherit;line-height:1;text-box:trim-both cap alphabetic}
 /* selected squares: a maroon outline around each joined group, with a faint tint */
-.cell.pk::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
-  background:
-    linear-gradient(var(--ctl,transparent),var(--ctl,transparent)) top left/3.5px 3.5px no-repeat,
-    linear-gradient(var(--ctr,transparent),var(--ctr,transparent)) top right/3.5px 3.5px no-repeat,
-    linear-gradient(var(--cbl,transparent),var(--cbl,transparent)) bottom left/3.5px 3.5px no-repeat,
-    linear-gradient(var(--cbr,transparent),var(--cbr,transparent)) bottom right/3.5px 3.5px no-repeat,
-    color-mix(in srgb,var(--maroon) 9%,transparent);
-  box-shadow:inset 0 var(--pt,0px) 0 0 var(--maroon), inset calc(var(--pr,0px) * -1) 0 0 0 var(--maroon),
-             inset 0 calc(var(--pb,0px) * -1) 0 0 var(--maroon), inset var(--pl,0px) 0 0 0 var(--maroon)}
+.cell.pk::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:color-mix(in srgb,var(--maroon) 9%,transparent)}
+.pkline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
 .board{user-select:none;-webkit-user-select:none}
 /* desktop pencil with squares selected: the number bar matches the Pencil button (maroon, white numbers) */
 body.pknotes .numbar{background:var(--maroon);border-color:var(--maroon);transition:background .15s,border-color .15s}
