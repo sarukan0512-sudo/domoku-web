@@ -25,14 +25,15 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"DomoKu: Domino Sudoku Puzzle","operatingSystem":"iOS, Android","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"publisher":{"@type":"Organization","name":"Klipso"}}</script>
 <style>
 /* ───────── Hero: the board itself, blurred, with one way in ───────── */
-.hero{position:relative;min-height:100vh;background-color:var(--page);
-  background-image:linear-gradient(var(--grid-major) 2px,transparent 2px),linear-gradient(90deg,var(--grid-major) 2px,transparent 2px),
-    linear-gradient(var(--grid-minor) 1px,transparent 1px),linear-gradient(90deg,var(--grid-minor) 1px,transparent 1px);
-  background-size:168px 168px,168px 168px,56px 56px,56px 56px;background-position:center center;min-height:100svh;display:grid;place-items:center;overflow:hidden;isolation:isolate;
+.hero{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;isolation:isolate;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .scene{position:absolute;inset:-6%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,40px);
   filter:blur(7px) saturate(1.05);transform:scale(1.04);z-index:-2;animation:drift 22s ease-in-out infinite alternate;pointer-events:none}
 @keyframes drift{from{transform:scale(1.04) translate3d(-1%,0,0)}to{transform:scale(1.09) translate3d(1%,-1.5%,0)}}
+html body{background-color:var(--page);
+  background-image:linear-gradient(var(--grid-major) 2px,transparent 2px),linear-gradient(90deg,var(--grid-major) 2px,transparent 2px),
+    linear-gradient(var(--grid-minor) 1px,transparent 1px),linear-gradient(90deg,var(--grid-minor) 1px,transparent 1px);
+  background-size:168px 168px,168px 168px,56px 56px,56px 56px;background-position:center top;}
 :root{--grid-minor:rgba(90,62,48,.07);--grid-major:rgba(90,62,48,.11)}
 
 .board{width:min(78vh,62vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);background:var(--frame);gap:1px;border:5px solid var(--frame);border-radius:12px;flex:none}
