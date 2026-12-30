@@ -46,6 +46,24 @@ function halves(d,rot){ // [first value, second value, dr, dc]
   return rot%2===0 ? [a,b,1,0] : [a,b,0,1];
 }
 
+// ---------- player counter ----------
+// Anonymous: a random id kept in this browser, so the same person isn't counted twice in a day.
+// Only "opened a game" and "finished it" are sent, with the mode and difficulty. Never blocks the game.
+const SB_URL='https://vvkqingrictzpiwqwlry.supabase.co/rest/v1/rpc/log_web';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2a3FpbmdyaWN0enBpd3F3bHJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MTMwNjIsImV4cCI6MjA5MjA4OTA2Mn0.POswRyOzuN-GGE0kPt3gg4gHHvuCVfcFgPj4Pa7w7SQ';
+function visitorId(){
+  let v=null; try{ v=localStorage.getItem('domoku-web-visitor'); }catch(e){}
+  if(!v){ v=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));
+    try{ localStorage.setItem('domoku-web-visitor',v); }catch(e){} }
+  return v;
+}
+function track(ev){
+  try{
+    fetch(SB_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},
+      body:JSON.stringify({p_visitor:visitorId(),p_event:ev,p_mode:FREE?'level':'daily',p_difficulty:(P&&P.difficulty)||LEVEL||null})}).catch(()=>{});
+  }catch(e){}
+}
+
 // ---------- boot ----------
 async function boot(){
   if(FREE){
@@ -72,6 +90,7 @@ async function boot(){
 }
 
 function setup(){
+  track('start');
   const diff=(P.difficulty||'Medium');
   maxMistakes = 0;   // no limit: the mistake counter just keeps counting; only a win shows a screen
   const n={easy:1,medium:2,hard:3,expert:4}[diff.toLowerCase()]||2;
@@ -588,7 +607,7 @@ function celebrate(pos){
   groups.forEach((g,gi)=>g.forEach(([r,c],i)=>setTimeout(()=>{const el=cells[r][c];el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');},gi*120+i*35)));
 }
 function win(){
-  done=true; stopTimer(); save();
+  done=true; stopTimer(); save(); track('win');
   for(let r=0;r<9;r++)for(let c=0;c<9;c++) setTimeout(()=>{cells[r][c].classList.add('win')},(r+c)*45);
   haptic([15,60,25]);
   setTimeout(()=>showWin(false),1300);
